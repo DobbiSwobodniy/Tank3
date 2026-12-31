@@ -1,0 +1,8 @@
+[submodule "vendor/Mu-MediaTek"]
+	path = vendor/Mu-MediaTek
+	url = https://github.com/MediaTek-WOA/Mu-MediaTek.git
+	branch = main
+[submodule "vendor/MediaTek-WOA-Drivers"]
+	path = vendor/MediaTek-WOA-Drivers
+	url = https://github.com/MediaTek-WOA/MediaTek-WOA-Drivers.git
+	branch = main
