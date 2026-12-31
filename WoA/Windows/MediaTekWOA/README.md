@@ -43,3 +43,15 @@ driver loading without issuing UFS commands.
 Do not install this development INF on the phone yet. Do not enable the
 compile-time handoff flag. Do not issue WRITE, UNMAP, FORMAT, SECURITY PROTOCOL
 OUT, or reset commands. No Windows UFS enumeration or successful I/O is claimed.
+
+## Compile check result (2026-12-31)
+
+GitHub Actions run #2 completed successfully:
+- Run: https://github.com/DobbiSwobodniy/Tank3/actions/runs/53036913139
+- Result: ARM64 COFF object compilation succeeded with Clang 18.
+- Artifact: `tank3-mtkufs-arm64-object-compile-check`
+- Artifact size: 3,276 bytes.
+
+This is only a compiler/syntax milestone. The artifact is an ARM64 COFF object
+(`.obj`), not a linked `.sys`, not a signed driver package, and not proof of
+UFS hardware operation. The compile guards remain fail-closed.
