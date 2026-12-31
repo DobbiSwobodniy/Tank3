@@ -3,8 +3,9 @@
 
   This driver performs MMIO reads only. It does not enable clocks, toggle
   resets, change HCE, ring UTRL/UTMRL doorbells, allocate DMA buffers, or
-  issue UFS commands. Its purpose is to record the live controller state
-  before any board-specific initialization is attempted.
+  issue UFS commands. Run it only when UFS0 is known to be powered and its
+  MMIO aperture is accessible: even a read-only access to a clock-gated or
+  powered-off register block can fault or stall the CPU.
 
   SPDX-License-Identifier: BSD-2-Clause-Patent
 **/
@@ -69,8 +70,8 @@ Tank3UfsProbeDxeEntryPoint (
   }
 
   //
-  // Read only: keep this probe safe even when the host controller is not
-  // initialized or the UFS device is in a low-power state.
+  // Read only. The platform must ensure UFS0 is powered and the register
+  // aperture is accessible before dispatching this diagnostic driver.
   //
   Cap       = MmioRead32 (Base + UFS_REG_CAP);
   Ver       = MmioRead32 (Base + UFS_REG_VER);

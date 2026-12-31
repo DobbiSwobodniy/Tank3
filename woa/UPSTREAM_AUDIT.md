@@ -31,7 +31,7 @@ Tank 3 Pro DTB independently confirms UFSHCI base/size and GIC SPI 137 / GSIV 16
 ## First local implementations
 
 1. MtkUfsDmaIdentityBackendLib is an EDK2 library class whose UFS_DMA_MAPPING_OPS interface matches the v1.13 project mapper. It remains default-disabled and is not an SMMU implementation. DTB identity dma-ranges is used only as a bounds check; runtime translation must be proven separately. It is not yet mapped into the platform DSC or called by MtkUfsDxe.
-2. Tank3UfsProbeDxe is a read-only UFSHCI diagnostic DXE driver. It reads CAP/VER/HCS/HCE, interrupt state, UTRL/UTMRL registers, XOUFS_CTRL and REFCLK_CTRL. It does not write MMIO, allocate DMA, ring doorbells or issue UFS commands.
+2. Tank3UfsProbeDxe is a read-only UFSHCI diagnostic DXE driver. It reads CAP/VER/HCS/HCE, interrupt state, UTRL/UTMRL registers, XOUFS_CTRL and REFCLK_CTRL. It does not write MMIO, allocate DMA, ring doorbells or issue UFS commands. Run it only when UFS0 is known powered and the MMIO aperture is accessible; read-only access to a clock-gated block can still fault or stall.
 
 ## Next tasks
 

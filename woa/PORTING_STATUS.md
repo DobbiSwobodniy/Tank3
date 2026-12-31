@@ -27,14 +27,15 @@ Current installed Android 16 kernel release recorded in the separate device audi
 
 ## Current development increments
 
-1. Guarded identity-DMA backend is packaged as EDK2 library class MtkUfsDmaIdentityBackendLib. It refuses mapping unless PcdMtkUfsIdentityDmaVerified=TRUE, checks page alignment and the full 64-GiB aperture, and tracks map/unmap tokens. The PCD default is FALSE. It is not an SMMU driver and is not wired into MtkUfsDxe.
-2. Tank3UfsProbeDxe is a new read-only diagnostic DXE driver. It records UFSHCI CAP/VER/HCS/HCE, interrupt status, UTRL/UTMRL registers, XOUFS_CTRL and REFCLK_CTRL. It does not write registers, allocate DMA, ring doorbells or issue UFS commands.
+1. MtkUfsDmaIdentityBackendLib is packaged as an EDK2 library class. It refuses mapping unless PcdMtkUfsIdentityDmaVerified=TRUE, checks page alignment and the full 64-GiB aperture, and tracks map/unmap tokens. The PCD default is FALSE. It is not an SMMU driver and is not wired into MtkUfsDxe.
+2. Tank3UfsProbeDxe is a read-only UFSHCI diagnostic DXE driver. It records CAP/VER/HCS/HCE, interrupt state, UTRL/UTMRL registers, XOUFS_CTRL and REFCLK_CTRL. It does not write registers, allocate DMA, ring doorbells or issue UFS commands. It must only run when UFS0 is known powered and the MMIO aperture is accessible; a read from a power-gated block can still stall/fault.
+3. Host test added for the probe: it checks that exactly the expected 16 MMIO reads occur. The AArch64 cross-compile script now compiles both the DMA backend and the probe.
 
-The DMA host tests and AArch64 object compile passed in the prior work session. The new probe is added to the AArch64 compile check; this is not a complete EDK2 build or a phone test.
+The DMA host tests and AArch64 DMA object compile passed in the prior work session. The new probe host test and expanded cross-compile are committed but have not yet been run in GitHub Actions. This is not a complete EDK2 build or a phone test.
 
 ## Remaining blockers
 
-1. Obtain or identify the exact matching Android 16 6.12.81 vendor-kernel source and DTB; do not assume the public 5.10.198 branch is equivalent.
+1. Identify the exact matching Android 16 6.12.81 vendor-kernel source and DTB; do not assume the public 5.10.198 branch is equivalent.
 2. Prove UFS0 MTCMOS/RTFF, clock mux/gates, PHY state and PMIC regulator sequence.
 3. Prove runtime SMMU/bus DMA translation and cache coherency before enabling identity mapping.
 4. Integrate the guarded backend with the actual UFS controller mapper and complete platform DSC, keeping DMA disabled until proven.
