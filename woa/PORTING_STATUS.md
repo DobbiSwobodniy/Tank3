@@ -52,7 +52,7 @@ The miniport assumes DMA addresses from Storport can be used for UTRL/UTMRL and 
 
 - Local host tests pass for DMA/UTRD, DMA Map/Unmap, UFS descriptor parsing, Query READ_DESC packing/response validation and SMC ABI gating.
 - Local AArch64 cross-compilation passes for DMA, DMA mapping, descriptor parser, Query helper and SMC library.
-- GitHub Actions source-check workflow passed for commit 6841a75f4734abedb77c60e4116576223a59a67e before the descriptor/Query additions; the new tests are queued for CI validation.
+- GitHub Actions source-check workflow passed for commit d933cf18332b6e7b85d159025615e30a24c7f85b, including DMA, descriptor parsing, Query READ_DESC, SMC host tests, AArch64 compilation and static audits. Run: https://github.com/DobbiSwobodniy/Tank3/actions/runs/53032917336.
 - No real UFS descriptors have been read; no Query command has been submitted to hardware.
 - A full EDK2 platform build, WDK driver build, live UFS enumeration and physical-device boot test have NOT been performed.
 - The ACPI ASL template is reference-only and has not been compiled or integrated.

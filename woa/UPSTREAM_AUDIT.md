@@ -56,7 +56,7 @@ The reference exposes physical LU2 as OS LUN0 and includes a virtual GPT overlay
 
 - MtkUfsDma.c builds UCD/UTRD/PRDT and cache synchronization.
 - MtkUfsDmaAlloc.c allocates pages below the DTB aperture but leaves DeviceAddressValid FALSE.
-- MtkUfsDmaMap.c requires explicit platform Map/Unmap callbacks; no MT6895 mapper exists.
+- MtkUfsDmaMap.c requires explicit platform Map/Unmap callbacks; no MT6895 mapper exists.\n- MtkUfsQuery.c builds standard READ_DESC Query UPIUs and validates responses; MtkUfsDesc.c parses Device/Unit/Geometry descriptors. Neither is yet connected to live UTRL submission.
 - UfsConfigureUtrl requires Mapped and DeviceAddressValid, and writes DeviceAddress, not EFI physical Base.
 - MtkUfsDxeEntryPoint remains inert; UfsExecScsi returns EFI_UNSUPPORTED.
 - MtkUfsSipLib builds the SMC register argument block and has PCD-gated wrappers. PcdMtkUfsAllowSipCalls is FALSE; the DXE entry only validates argument layout and never executes SMC.

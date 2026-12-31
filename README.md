@@ -14,7 +14,7 @@ The stock Android 16 vendor_boot module and DTB audit is in `woa/device/TANK_3/d
 
 `MtkUfsSipLib` models the MTK SMC ABI, but `PcdMtkUfsAllowSipCalls=FALSE`; the DXE entry point only validates argument packing and never issues SMC.
 
-Current implementation is still bring-up scaffolding, not a bootable Windows package:
+The UFS Query READ_DESC builder/response validator and Device/Unit/Geometry descriptor parser are now present with synthetic tests; they are not yet connected to hardware submission.\n\nCurrent implementation is still bring-up scaffolding, not a bootable Windows package:
 - UFS host-controller MMIO PCDs default to zero.
 - UFS0 PDN probe and UIC command execution are gated off.
 - AO clock writes and SMC calls are gated off.
