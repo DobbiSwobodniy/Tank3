@@ -26,8 +26,10 @@ The upstream source is a useful Storport/UFSHCI protocol reference, but it is no
 
 - UFSHCI base: `0x112B0000`.
 - Android 16 DTB window length: `0x2300`.
-- Candidate interrupt: GSIV 169 (must be matched against the actual ACPI interrupt resource).
-- DTB lists UFS clock references and resets `unipro_rst`, `crypto_rst`, `hci_rst`.
+- Tank3 kernel DTS interrupt: `GIC_SPI 137`, level-high; translated GIC INTID / ACPI GSIV candidate is `169` (still cross-check target ACPI GIC tables).
+- Clock providers: UFS AO config at `0x112B8000` and UFS PDN config at `0x112BC000`; clock IDs are in the pinned MT6895 binding header.
+- Power domain: `MT6895_POWER_DOMAIN_UFS0_SHUTDOWN` (binding ID 2).
+- Reset names: `unipro_rst`, `crypto_rst`, `hci_rst`; provider bit descriptions are recorded in `WoA/EDK2/TANK3_MT6895_UFS_DTS_AUDIT.md`.
 - Supplies listed: `vcc`, `vccq`, `vccq2`.
 - No DTB `iommus`, `dma-coherent`, `phys`, or explicit `id` property was found in the prior audit. This does not prove that the Windows DMA path is identity-mapped.
 
@@ -94,3 +96,18 @@ Pass Thru implementation. It is now the selected UEFI reference architecture,
 but its pearl-board assumptions (SMC reset service, REFCLK, UniPro sequencing,
 identity DMA/no-IOMMU) remain unverified for Tank 3 Pro. See
 `WoA/EDK2/MT6895_UPSTREAM_UFS_DXE_AUDIT.md`.
+
+
+## Tank3-specific DTS evidence added (2027-01-01)
+
+The exact Tank3 kernel source has now been located and pinned:
+- Repository: `8849-TANK3-Development/android_kernel_oblue_mt6895`
+- Commit: `7c10c226b39e45b7fb1d81e9552037caaa999e99`
+- DTS: `arch/arm64/boot/dts/oblue/mediatek/mt6895.dts`
+
+The UFS node confirms the controller resource and adds board-specific interrupt, clock-provider, reset-provider and UFS0 shutdown-domain information. See:
+- `WoA/EDK2/TANK3_MT6895_UFS_DTS_AUDIT.md`
+- `WoA/EDK2/TANK3_ANDROID_DTB_SOURCE_DISCOVERY.md`
+- `WoA/EDK2/MT6895_UFS_UPSTREAM_PIN_AND_TANK3_PORT_AUDIT.md`
+
+The Android 16 binary DTB still needs a direct property-level comparison against this pinned source. The DTB evidence does not yet prove retained clock/power state at ExitBootServices or DMA/SMMU safety. Hardware access remains disabled.
