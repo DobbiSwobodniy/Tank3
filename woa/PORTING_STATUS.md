@@ -7,8 +7,10 @@ Target: Unihertz Tank 3 Pro / TANK_3 / MT6895 (Dimensity 8200), Windows 11 ARM64
 - Branch: tank3pro-woa-port
 - vendor/Mu-MediaTek: MediaTek Project Mu / EDK2, pinned to 1e5dde07dc7a011dc3f4e35e9819f187b165c3d1.
 - vendor/MediaTek-WOA-Drivers: Windows ARM64 drivers, pinned to 63eda3ae12957cd1ef4f3242bb6bd9ee18ff3682.
-- OBLUE Tank 3 family source reference: android_kernel_oblue_mt6895, branch lineage-20, commit 7c10c226b39e45b7fb1d81e9552037caaa999e99 (Linux 5.10.198). Not added as a submodule because it is a very large source repository and is not the exact current Android 16 kernel.
-- Submodules preserve upstream history and licenses. TANK_3 board-specific code stays here.
+- vendor/OBLUE-MT6895-Common: OBLUE MT6895 family device-tree/build reference, pinned to 13d7d1a3229e9bfb47fe7814b7254b2eca91233a.
+- vendor/OBLUE-TANK3-Device: OBLUE Tank 3 product configuration, pinned to 0313d5ce19e4bf2ba71e00aac2827928547bbd71.
+- OBLUE Tank 3 family kernel reference: android_kernel_oblue_mt6895, branch lineage-20, commit 7c10c226b39e45b7fb1d81e9552037caaa999e99 (Linux 5.10.198). Not added as a submodule because it is a very large source repository and is not the exact current Android 16 kernel.
+- All source submodules are pinned to immutable commits. TANK_3 board-specific code stays here.
 
 ## Verified static hardware data
 
@@ -31,7 +33,7 @@ Current installed Android 16 kernel release recorded in the separate device audi
 2. Tank3UfsProbeDxe is a read-only UFSHCI diagnostic DXE driver. It records CAP/VER/HCS/HCE, interrupt state, UTRL/UTMRL registers, XOUFS_CTRL and REFCLK_CTRL. It does not write registers, allocate DMA, ring doorbells or issue UFS commands. It must only run when UFS0 is known powered and the MMIO aperture is accessible; a read from a power-gated block can still stall/fault.
 3. Host test added for the probe: it checks that exactly the expected 16 MMIO reads occur. The AArch64 cross-compile script now compiles both the DMA backend and the probe.
 
-The DMA host tests and AArch64 DMA object compile passed in the prior work session. The new probe host test and expanded cross-compile are committed but have not yet been run in GitHub Actions. This is not a complete EDK2 build or a phone test.
+The DMA host tests and AArch64 DMA object compile passed in the prior work session. The new probe host test passed locally, and the probe compiles to an AArch64 object. This is not a complete EDK2 build or a phone test.
 
 ## Remaining blockers
 

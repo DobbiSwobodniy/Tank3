@@ -6,3 +6,11 @@
 	path = vendor/MediaTek-WOA-Drivers
 	url = https://github.com/MediaTek-WOA/MediaTek-WOA-Drivers.git
 	branch = main
+[submodule "vendor/OBLUE-MT6895-Common"]
+	path = vendor/OBLUE-MT6895-Common
+	url = https://github.com/8849-TANK3-Development/android_device_oblue_mt6895-common.git
+	branch = lineage-20
+[submodule "vendor/OBLUE-TANK3-Device"]
+	path = vendor/OBLUE-TANK3-Device
+	url = https://github.com/8849-TANK3-Development/android_device_oblue_TANK3.git
+	branch = lineage-20
