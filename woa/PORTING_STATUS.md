@@ -23,11 +23,11 @@ The Android 16 DTB UFS node has no id/phys/iommus/dma-coherent properties. The M
 
 ## Current EDK2 implementation
 
-1. UFS descriptor builder: UCD command/response/PRDT layout, UTRD DW6/DW7 encoding, UPIU direction and aperture checks.
-2. DMA allocator: page-backed AllocateMaxAddress allocation below 64 GiB. DeviceAddressValid remains FALSE until a platform Map callback succeeds.
-3. DMA mapping contract: explicit Map/Unmap callbacks; no MT6895 implementation is supplied.
-4. Cache maintenance: direction-aware AArch64 cache operations.
-5. UFS descriptor parser: device, unit and geometry descriptors; parses LU2 block size/count with big-endian and overflow checks. It is not yet connected to a Query UPIU transport and has not read real hardware descriptors.
+1. UFS descriptor builder: UCD/UTRD/PRDT layout, DW6/DW7 encoding, UPIU direction and aperture checks.
+2. DMA allocator and mapping contract: page-backed AllocateMaxAddress allocation below 64 GiB; DeviceAddressValid remains FALSE until a platform Map callback succeeds. No MT6895 mapper is supplied.
+3. Cache maintenance: direction-aware AArch64 cache operations.
+4. UFS descriptor parser: device, unit and geometry descriptors; parses LU block size/count with big-endian and overflow checks.
+5. UFS Query READ_DESC builder/response validator: builds 32-byte Query UPIU and parses returned descriptor data from the UCD response area. It is not connected to UTRL submission; no hardware Query has been issued.
 6. UFS DXE: MMIO range checks, bounded UIC/UTRL helper code; entry point remains inert and returns EFI_UNSUPPORTED.
 7. Diagnostics: UFSHCI probe, AO clock readback, PDN readback (blocked unless UFS0 ON is explicitly guaranteed), topology audit and UIC transport (disabled by PCD).
 8. MtkUfsSipLib models the MTK UFS SMC64 argument layout and MTCMOS/refclk/device-reset/crypto/M-PHY commands. All actual calls are blocked by PcdMtkUfsAllowSipCalls=FALSE.
@@ -37,12 +37,6 @@ The Android 16 DTB UFS node has no id/phys/iommus/dma-coherent properties. The M
 The pinned MT6895 reference miniport requires UEFI to leave HCE=1 and HCS.DevicePresent=1; it does not perform PHY, RTFF MTCMOS, regulator or UniPro bring-up. It uses ACPI HID MTKU0001, and Tank 3 Pro needs an ACPI MMIO range 0x112B0000/0x2300 and GSIV 169. Its current fallback maps 0x3000 if ACPI resources are absent, which is too large for the DTB-described window.
 
 The miniport assumes DMA addresses from Storport can be used for UTRL/UTMRL and maps SGL physical addresses with MmMapIoSpace. It also assumes 64-bit DMA and a 4096-byte logical sector size without first validating all controller/LUN capabilities. These are explicit adaptation tasks. The miniport exposes physical LU2 as OS LUN0 and includes a virtual GPT/write-protection policy that must be reviewed.
-
-## Correctness fix
-
-UfsConfigureUtrl requires both Mapped and DeviceAddressValid, checks DeviceAddress alignment/address width, and programs UTRLBA/UTRLBAU from DeviceAddress, never from the EFI physical allocation Base.
-
-The earlier experimental identity mapper was removed. It merely cast a CPU/EFI address to a device address, which is not proof of DMA reachability and contradicts the v1.13 mapping contract.
 
 ## Safety defaults
 
@@ -56,9 +50,10 @@ The earlier experimental identity mapper was removed. It merely cast a CPU/EFI a
 
 ## Validation
 
-- Local host tests, AArch64 object compilation and UTRL DMA-address static audit pass.
-- GitHub Actions source-check workflow passed for commit 6841a75f4734abedb77c60e4116576223a59a67e (including SMC host tests and AArch64 compile).
-- The descriptor parser has synthetic host tests and an AArch64 object compile; no real UFS descriptors have been read.
+- Local host tests pass for DMA/UTRD, DMA Map/Unmap, UFS descriptor parsing, Query READ_DESC packing/response validation and SMC ABI gating.
+- Local AArch64 cross-compilation passes for DMA, DMA mapping, descriptor parser, Query helper and SMC library.
+- GitHub Actions source-check workflow passed for commit 6841a75f4734abedb77c60e4116576223a59a67e before the descriptor/Query additions; the new tests are queued for CI validation.
+- No real UFS descriptors have been read; no Query command has been submitted to hardware.
 - A full EDK2 platform build, WDK driver build, live UFS enumeration and physical-device boot test have NOT been performed.
 - The ACPI ASL template is reference-only and has not been compiled or integrated.
 
@@ -68,7 +63,7 @@ The earlier experimental identity mapper was removed. It merely cast a CPU/EFI a
 2. Prove UFS0 RTFF MTCMOS, clock mux/gates, reset and PMIC regulator sequencing.
 3. Prove runtime SMMU/bus DMA translation, stream/security configuration and cache coherency; implement a real Map/Unmap backend only from that evidence.
 4. Integrate the UFS driver with real EDK2 platform/ACPI resource tables and verify interrupt routing.
-5. Implement Query UPIU transport and use the descriptor parser to read actual device/LU descriptors.
+5. Connect Query READ_DESC to a safe UTRL submission path and read actual device/LU descriptors.
 6. Add UEFI Block I/O/GPT support so firmware can load Windows Boot Manager from the internal UFS.
 7. Adapt/test the MT6895 Storport miniport against actual Tank 3 Pro ACPI resources and live UFS LUN geometry.
 

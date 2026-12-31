@@ -21,4 +21,8 @@ assert "gTank3ProPkgTokenSpaceGuid.PcdMtkUfsAllowSipCalls" in sipinf
 desc=(root/"woa/device/TANK_3/edk2/Tank3ProPkg/Drivers/MtkUfsDxe/MtkUfsDesc.c").read_text()
 assert "UFS_UNIT_DESC_BLOCK_COUNT" in desc and "MtkUfsReadBe64" in desc
 assert "BlockSizeExponent" in desc and "MAX_UINT64/BlockSizeBytes" in desc
-print("PASS: UTRL DMA address, inert DXE/SMC gate and UFS descriptor parser audits")
+query=(root/"woa/device/TANK_3/edk2/Tank3ProPkg/Drivers/MtkUfsDxe/MtkUfsQuery.c").read_text()
+assert "UFS_UPIU_TRANSACTION_QUERY_REQ" in query and "UFS_UPIU_TRANSACTION_QUERY_RSP" in query
+assert "ResponseBuffer+sizeof(UFS_QUERY_UPIU)" in query and "ExpectedTag" in query
+assert "UFS_UPIU_QUERY_FUNC_STANDARD_READ" in query
+print("PASS: UTRL DMA address, inert DXE/SMC gate, UFS descriptor and Query UPIU audits")
