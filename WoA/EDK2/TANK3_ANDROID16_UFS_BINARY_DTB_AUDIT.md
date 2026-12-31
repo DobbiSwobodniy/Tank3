@@ -10,6 +10,7 @@ Library file: `vendor_boot.img` at `/Tank 3 Pro Android 16 TWRP/vendor_boot.img`
 - DTB entry: size 335,639 bytes, offset 64
 - Extracted FDT magic: `0xd00dfeed`
 - SHA-256 of DTB table container: `9cda1f14e2285099852bc8e855a331ec1de04cd7deccdb68824ef07d616a9850`
+- SHA-256 of contained FDT blob: `cfd9ffae6aff6cf0908e9b5af95e0f45aec643d2846709c2a9f6b4889c12fde5`
 
 The binary was parsed directly from the Library copy. This is the Android 16 binary, not a reconstruction from the older LineageOS DTS.
 
@@ -71,3 +72,8 @@ This is evidence of how the Linux vendor stack uses the flag, **not permission t
 - MediaTek UFS SiP header: https://github.com/MinatiScape/mediatek_kernel_device_modules/blob/d6830603e2db67834f018c267119c8668c7ffdce/drivers/ufs/ufs-mediatek-sip.h
 - MediaTek UFS vendor driver example: https://github.com/MinatiScape/mediatek_kernel_device_modules/blob/bsp-duchamp-u-oss/drivers/ufs/ufs-mediatek.c
 - MT6895 UFS clock/reset patch: https://lkml.rescloud.iu.edu/2612.0/19312.html
+
+
+The binary UFS node also contains `bootmode = <0x4e>`. This is recorded as raw evidence only; its interpretation is not yet used by the WoA driver.
+
+The parser source added to the repository is `WoA/EDK2/tools/inspect_tank3_ufs_dtb.py`. The UFS probe CI now downloads the same release asset and asserts the exact resource, interrupt, absent power-domain property and RTFF/MCQ flags.
