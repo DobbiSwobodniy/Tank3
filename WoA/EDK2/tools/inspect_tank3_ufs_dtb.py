@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Inspect the UFS node in a Tank3 Android vendor_boot v4 image (stdlib only)."""
+"""Inspect the UFS node in a Tank3 Android vendor_boot v4 image (stdlib only).
+
+CI asserts the Android 16 UFS resource and RTFF/MCQ flags from the stock release.
+"""
 from __future__ import annotations
 import argparse
 import hashlib
