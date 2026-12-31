@@ -20,7 +20,7 @@ The exact user Library archive Tank3ProWoA_source_v1.13.zip was found and materi
 
 The supplied stock vendor_boot contains 214 modules. The OBLUE A16 prebuilt package is an exact binary match for boot.img-kernel/Image.gz, vendor_boot DTB, dtbo.img, modules.load, modules.load.recovery and seven UFS/PHY/clock/SCPSYS/IOMMU modules. Exact Git blob SHA-1 values are in ANDROID16_PREBUILT_MATCH.md. The UFS module vermagic is 6.12.81-android16-6-gca5766f3795d-4k, while the boot kernel release is 6.12.81-android16-6-g9d97702e6839-ab15827451-4k; this mismatch remains unresolved despite the exact binary match.
 
-The Android 16 DTB UFS node has no id/phys/iommus/dma-coherent properties. The MTK Linux driver defaults host_id to 0 when id is absent. It declares mediatek,ufs-rtff-mtcmos, so secure-world MTCMOS control is part of the Linux reference initialization sequence.
+The Android 16 DTB UFS node has no id/phys/iommus/dma-coherent properties. The MTK Linux driver defaults host_id to 0 when id is absent. It declares mediatek,ufs-rtff-mtcmos; the exact module uses secure MTCMOS control during system/runtime suspend and resume, not during initial probe/init.
 
 ## Current EDK2 implementation
 
@@ -53,7 +53,8 @@ The miniport assumes DMA addresses from Storport can be used for UTRL/UTMRL and 
 
 - Local host tests pass for DMA/UTRD, DMA Map/Unmap, UFS descriptor parsing, Query READ_DESC packing/response validation and SMC ABI gating.
 - Local AArch64 cross-compilation passes for DMA, DMA mapping, descriptor parser, Query helper and SMC library.
-- GitHub Actions source-check workflow passed for commit d933cf18332b6e7b85d159025615e30a24c7f85b, including DMA, descriptor parsing, Query READ_DESC, SMC host tests, AArch64 compilation and static audits. Run: https://github.com/DobbiSwobodniy/Tank3/actions/runs/53032917336.
+- GitHub Actions source-check workflow passed for commit 6eec5d4c6ca7fbc8ddac35a18c995a71f0ad04ca, including DMA, descriptor parsing, Query READ_DESC, full SMC ABI host tests, AArch64 compilation and static audits. Run: https://github.com/DobbiSwobodniy/Tank3/actions/runs/53034459645.
+- Android 16 asset export workflow was repaired and passed. Artifact tank3-android16-recovery-source (boot.img, vendor_boot.img, dtbo.img, SHA256SUMS), ID 18358950463, expires 2027-01-07. Run: https://github.com/DobbiSwobodniy/Tank3/actions/runs/53034599827.
 - No real UFS descriptors have been read; no Query command has been submitted to hardware.
 - A full EDK2 platform build, WDK driver build, live UFS enumeration and physical-device boot test have NOT been performed.
 - The ACPI ASL template is reference-only and has not been compiled or integrated.

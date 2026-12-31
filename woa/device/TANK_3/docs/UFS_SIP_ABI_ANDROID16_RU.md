@@ -35,20 +35,21 @@ Function ID: 0xC2000276 (SMC64).
 | MTCMOS_CTRL | 0x200 | RTFF MTCMOS control |
 | RPMB_KEY | 0x400 | RPMB key operation, host 0 |
 
-## Confirmed Linux sequence
+## Confirmed Linux sequence from the exact module
 
-- UFS init: after host clocks and M-PHY handling, if the DT property mediatek,ufs-rtff-mtcmos is present, issue MTCMOS_CTRL with v1=0 (restore/off) and then v1=1 (power on).
-- HCE enable: reset controls are sequenced; if M-PHY is bound, MPHY_CTRL is called with restore operation 1. If inline crypto is enabled, CRYPTO_CTRL is called with enable 1.
-- Device reset: DEVICE_RESET is called low (0), then high (1), with delays.
-- Refclk: REF_CLK_NOTIFICATION PRE_CHANGE (stage 0), write REFCLK_REQUEST or RELEASE at UFSHCI register offset 0x144, wait for ACK, then POST_CHANGE (stage 1).
-- VSX low-power: DEVICE_PWR_CTRL receives v1=!lpm and v2=UFS spec version.
-- Suspend/resume: SRAM_PWR_CTRL receives off/on.
-- VA09: VA09_PWR_CTRL is used only when an M-PHY and VA09 regulator are present.
-- VCC selection: GET_VCC_NUM is used only when mediatek,ufs-vcc-by-num is present; the selected VCC is returned in a1.
+- Probe: after ufshcd_pltfrm_init, DEVICE_PWR_CTRL (0x80) is called with v1=1.
+- HCE enable: reset controls are asserted, delayed, then deasserted. If M-PHY is bound, MPHY_CTRL (0x100) is called with restore operation 1. If inline crypto is enabled, CRYPTO_CTRL (0x04) is called with enable 1.
+- Device reset: DEVICE_RESET (0x02) is called low (0), then high (1), with delays.
+- Refclk: REF_CLK_NOTIFICATION (0x08) PRE_CHANGE (v2=0), write REFCLK_REQUEST or RELEASE at UFSHCI register offset 0x144, wait for ACK, then POST_CHANGE (v2=1).
+- VCC selection: GET_VCC_NUM (0x40) is conditional on mediatek,ufs-vcc-by-num; the selected VCC is returned in a1.
+- UFS suspend/resume: SRAM_PWR_CTRL (0x20) receives off/on. Device reset low may be issued as part of the suspend path.
+- System/runtime low-power: DEVICE_PWR_CTRL (0x80) receives v1=0 on suspend and v1=1 on resume.
+- RTFF MTCMOS: when the RTFF flag is set, MTCMOS_CTRL (0x200) receives v1=0 on system/runtime suspend and v1=1 on system/runtime resume. The observed stock module does not issue this command during initial probe/init.
+- VA09: VA09_PWR_CTRL (0x01) is used only when an M-PHY and VA09 regulator are present.
 
 ## Tank 3 Pro DTB implications
 
-- mediatek,ufs-rtff-mtcmos is present: the MTCMOS restore-then-on operation is part of the Linux reference initialization.
+- mediatek,ufs-rtff-mtcmos is present: the MTCMOS power-off/on operation is part of the Linux system/runtime suspend-resume path; the observed module does not call it during initial probe/init.
 - No phys property: the Linux driver permits -ENODEV and runs with an unbound M-PHY. The M-PHY restore and VA09 paths should therefore be skipped.
 - No VA09 supply property and no mediatek,ufs-vcc-by-num property: VA09 and GET_VCC_NUM should be skipped.
 - host_id defaults to 0 because the UFS node has no id property.

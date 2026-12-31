@@ -44,14 +44,16 @@ SMC function ID: 0xC2000276. Register layout: x0 FID, x1 command bit, x2 v1, x3 
 | RPMB_KEY | 0x400 | RPMB secure-key operation, host 0 |
 
 Exact stock-module disassembly confirms:
-1. ufs_mtk_init issues MTCMOS_CTRL OFF/restore (v1=0), then ON (v1=1) when mediatek,ufs-rtff-mtcmos is present.
-2. HCE enable calls MPHY_CTRL restore (v1=1) only if an M-PHY is bound; crypto control (v1=1) is called when crypto is enabled.
-3. Device reset uses DEVICE_RESET low then high with delays.
-4. Refclk uses PRE_CHANGE, writes REFCLK_REQUEST/RELEASE at UFSHCI offset 0x144, waits for ACK, then POST_CHANGE.
-5. VSX low-power uses DEVICE_PWR_CTRL with v1=!lpm and v2=UFS spec version.
-6. Suspend/resume uses SRAM_PWR_CTRL off/on.
-7. VA09 power control requires a bound M-PHY and VA09 regulator. The Tank 3 Pro DTB has no phys or VA09 supply property, so this path is expected to be skipped.
-8. GET_VCC_NUM is conditional on mediatek,ufs-vcc-by-num, absent from the Tank 3 Pro DTB.
+1. Probe calls DEVICE_PWR_CTRL (0x80, v1=1) after platform initialization.
+2. HCE enable calls MPHY_CTRL restore (0x100, v1=1) only if an M-PHY is bound; crypto control (0x04, v1=1) is called when crypto is enabled.
+3. Device reset uses DEVICE_RESET (0x02) low then high with delays.
+4. Refclk uses REF_CLK_NOTIFICATION (0x08) PRE_CHANGE, writes REFCLK_REQUEST/RELEASE at UFSHCI offset 0x144, waits for ACK, then POST_CHANGE.
+5. GET_VCC_NUM (0x40) is conditional on mediatek,ufs-vcc-by-num and returns the selected VCC in a1.
+6. SRAM_PWR_CTRL (0x20) is used by UFS suspend/resume hooks.
+7. DEVICE_PWR_CTRL (0x80) is used during probe and system/runtime suspend/resume (on at probe/resume, off at suspend).
+8. MTCMOS_CTRL (0x200) is used during system/runtime suspend (v1=0) and resume (v1=1) when the RTFF flag is set; it is not called during initial probe/init in the observed module.
+9. VA09 power control (0x01) requires a bound M-PHY and VA09 regulator. The Tank 3 Pro DTB has no phys or VA09 supply property, so this path is expected to be skipped.
+10. GET_VCC_NUM is conditional on mediatek,ufs-vcc-by-num, absent from the Tank 3 Pro DTB.
 
 These are Linux reference operations, not permission to replay them from UEFI. The exact 6.12.81 source and secure-firmware contract remain unavailable. MtkUfsSipLib models the ABI, but PcdMtkUfsAllowSipCalls=FALSE and no SMC call is issued.
 
