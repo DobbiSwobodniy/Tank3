@@ -56,7 +56,7 @@ The earlier experimental identity mapper was removed. It merely cast a CPU/EFI a
 ## Validation
 
 - Local host tests, AArch64 object compilation and UTRL DMA-address static audit pass.
-- GitHub Actions source-check workflow is being checked for the latest SMC helper changes.
+- GitHub Actions source-check workflow passed for commit `6841a75f4734abedb77c60e4116576223a59a67e` (including SMC host tests and AArch64 compile). Latest commit `9f5c77b85d75648e177cdf3e76493f7b474afc2b` adds only the Windows miniport audit and an uncompiled ACPI template.
 - The new SMC ABI helper has host tests and AArch64 compile coverage; it has not been run on the phone.
 - A full EDK2 platform build, WDK driver build, live UFS enumeration and physical-device boot test have NOT been performed.
 - The ACPI ASL template is reference-only and has not been compiled or integrated.
