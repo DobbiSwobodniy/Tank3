@@ -6,6 +6,7 @@ on:
     paths:
       - 'WoA/Drivers/MtkUfsProbeDxe/**'
       - 'WoA/EDK2/Tank3UfsProbePkg.dsc'
+      - 'WoA/EDK2/Acpi/**'
   pull_request:
     paths:
       - 'WoA/Drivers/MtkUfsProbeDxe/**'
@@ -36,6 +37,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential uuid-dev iasl nasm python3 python3-pip gcc-aarch64-linux-gnu
 
+      - name: Compile disabled Tank3 UFS ACPI template
+        run: |
+          set -euo pipefail
+          iasl -tc -p "$RUNNER_TEMP/Tank3Ufs" project/WoA/EDK2/Acpi/Tank3Ufs.asl
+
       - name: Build EDK2 BaseTools
         working-directory: edk2
         run: |
@@ -56,6 +62,14 @@ jobs:
           source edksetup.sh
           export GCC5_AARCH64_PREFIX=aarch64-linux-gnu-
           build -a AARCH64 -t GCC5 -b DEBUG -p WoA/EDK2/Tank3UfsProbePkg.dsc
+
+      - name: Upload disabled ACPI template
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tank3ProWoA-UFS-ACPI-template-disabled
+          path: ${{ runner.temp }}/Tank3Ufs.aml
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload EFI driver
         uses: actions/upload-artifact@v4
