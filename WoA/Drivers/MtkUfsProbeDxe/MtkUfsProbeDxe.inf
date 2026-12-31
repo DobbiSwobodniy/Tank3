@@ -1,0 +1,30 @@
+## @file
+# Read-only MT6895 UFSHCI discovery probe.
+#
+# Copyright (c) 2026 Tank3ProWoA contributors.
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = MtkUfsProbeDxe
+  FILE_GUID                      = 8F3D0C2A-6E2B-4A91-9A61-2E6895000001
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 0.1
+  ENTRY_POINT                    = MtkUfsProbeEntryPoint
+
+[Sources]
+  MtkUfsProbeDxe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+
+[LibraryClasses]
+  DebugLib
+  DxeServicesTableLib
+  IoLib
+  UefiDriverEntryPoint
+
+[Depex]
+  TRUE
