@@ -1112,9 +1112,8 @@ static BOOLEAN MtkUfsBuildIo(PVOID HwDeviceExtension, PSCSI_REQUEST_BLOCK Srb)
         }
     }
     return TRUE;
-}
-
 #endif /* TANK3_ENABLE_CONTROLLER_HANDOFF */
+}
 
 static BOOLEAN MtkUfsStartIo(PVOID HwDeviceExtension, PSCSI_REQUEST_BLOCK Srb)
 {
@@ -1411,9 +1410,8 @@ static BOOLEAN MtkUfsInterrupt(PVOID HwDeviceExtension)
         }
     }
     return TRUE;
-}
-
 #endif /* TANK3_ENABLE_CONTROLLER_HANDOFF */
+}
 
 static BOOLEAN MtkUfsResetBus(PVOID HwDeviceExtension, ULONG PathId)
 {
@@ -1421,19 +1419,7 @@ static BOOLEAN MtkUfsResetBus(PVOID HwDeviceExtension, ULONG PathId)
     (void)PathId;
     /* Reset sequencing is not implemented for Tank 3 Pro yet. */
     return FALSE;
-#if 0
-    MTKUFS_DEV_EXT *ext = (MTKUFS_DEV_EXT *)HwDeviceExtension;
-    if (ext->ActiveSrb != NULL) {
-        mmio_write32(ext->MmioBase, UFSHCI_REG_UTRLCLR, 0u); /* Clear slot 0 (0 = clear in UFSHCI) */
-        PSCSI_REQUEST_BLOCK srb = ext->ActiveSrb;
-        ext->ActiveSrb = NULL;
-        srb->SrbStatus = SRB_STATUS_ABORTED;
-        StorPortNotification(RequestComplete, ext, srb);
-    }
-    return TRUE;
 }
-
-#endif /* TANK3_ENABLE_CONTROLLER_HANDOFF */
 
 static SCSI_ADAPTER_CONTROL_STATUS MtkUfsAdapterControl(
     PVOID HwDeviceExtension,
@@ -1466,9 +1452,9 @@ static SCSI_ADAPTER_CONTROL_STATUS MtkUfsAdapterControl(
     default:
         return ScsiAdapterControlUnsuccessful;
     }
+#endif /* TANK3_ENABLE_CONTROLLER_HANDOFF */
 }
 
-#endif /* TANK3_ENABLE_CONTROLLER_HANDOFF */
 
 NTSTATUS DriverEntry(PDRIVER_OBJECT DriverObject, PUNICODE_STRING RegistryPath)
 {
