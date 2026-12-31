@@ -1,0 +1,47 @@
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = SCSIAdapter
+ClassGuid   = {4D36E97B-E325-11CE-BFC1-08002BE10318}
+Provider    = %MfgName%
+DriverVer   = 12/31/2026,0.1.0.0
+CatalogFile = mtkufs_tank3.cat
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 12
+
+[SourceDisksNames]
+1 = %DiskName%
+
+[SourceDisksFiles]
+mtkufs_tank3.sys = 1
+
+[Manufacturer]
+%MfgName% = MTKUFS, NTARM64
+
+[MTKUFS.NTARM64]
+%DeviceDesc% = MtkUfs_Install, ACPI\MTKU0001
+%DeviceDesc% = MtkUfs_Install, ACPI\VEN_MTKU&DEV_0001
+
+[MtkUfs_Install.NT]
+CopyFiles = MtkUfs_CopyFiles
+
+[MtkUfs_CopyFiles]
+mtkufs_tank3.sys
+
+[MtkUfs_Install.NT.Services]
+AddService = mtkufs_tank3, 0x00000002, MtkUfs_Service_Inst
+
+[MtkUfs_Service_Inst]
+DisplayName    = %ServiceDesc%
+ServiceType    = 1
+StartType      = 3
+ErrorControl   = 1
+ServiceBinary  = %12%\mtkufs_tank3.sys
+LoadOrderGroup = SCSI Miniport
+
+[Strings]
+MfgName     = "Tank3ProWoA"
+DiskName    = "Tank 3 Pro MT6895 UFS Driver"
+DeviceDesc  = "Tank 3 Pro MT6895 UFS Host Controller (development)"
+ServiceDesc = "Tank 3 Pro MT6895 UFS Storport Miniport (development)"
