@@ -11,15 +11,21 @@ Recovered `Tank3ProWoA_source_v1.13.zip`, SHA-256 `c4a934cdaabce1c9fa3b7eb2c6b25
 
 The MT6895 UEFI reference includes MtkUfsDxe, MtkUfsPassThruDxe and MtkUfsDiagDxe. It assumes bootloader-initialized PHY/clocks/UniPro and uses board-specific SiP and identity-DMA assumptions. Do not copy its board sequence into Tank 3 Pro without matching firmware evidence.
 
-## OBLUE Tank 3 family source
+## OBLUE Android 16 prebuilt kernel package
 
-Public OBLUE Tank 3 family source is Linux 5.10.x. It corroborates UFSHCI 0x112B0000 + 0x2300, SPI 137 / GSIV 169, ten clock dependencies, UFS0_SHUTDOWN, VEMC/VUFS12/VUFS18 supplies and unipro_rst/crypto_rst/hci_rst. It is not the exact installed Android 16 kernel.
+Repository: oblue-mediatek-dev/android_device_oblue_TANK3-kernels, branch uwu-17.0, commit d13937b12012dd71c33a986c16116e8f6951445a. The package is pinned at vendor/OBLUE-TANK3-A16-Kernel-Prebuilt. Its kernel-headers/Makefile reports Linux 6.12.81.
+
+This is a prebuilt package, not the matching kernel source. The repository has no full kernel source, .config, Module.symvers, vmlinux or kernel build scripts. Use it as an exact binary reference only.
+
+Git blob SHA-1 comparisons confirm that the user's boot.img-kernel equals OBLUE Image.gz; the DTB extracted from vendor_boot.img equals dtbs/mt6895.dtb; dtbo.img, modules.load and modules.load.recovery also match. Seven key modules match byte-for-byte: clk-mt6895.ko, mtk-scpsys-mt6895.ko, mtk_iommu.ko, mtk_iommu_util.ko, phy-mtk-ufs.ko, ufs-mediatek-dbg.ko and ufs-mediatek-mod.ko. Exact hashes are recorded in woa/device/TANK_3/docs/ANDROID16_PREBUILT_MATCH.md.
+
+The older OBLUE Tank 3 source branches remain Linux 5.10.x and corroborate UFSHCI 0x112B0000 + 0x2300, SPI 137 / GSIV 169, ten clock dependencies, UFS0_SHUTDOWN, VEMC/VUFS12/VUFS18 supplies and unipro_rst/crypto_rst/hci_rst. They are hardware references, not the installed 6.12.81 source.
 
 ## Android 16 stock vendor_boot module audit
 
 The supplied stock vendor_boot contains 214 modules, including ufs-mediatek-mod.ko, ufs-mediatek-dbg.ko, phy-mtk-ufs.ko, clk-mt6895.ko, mtk-scpsys-mt6895.ko and mtk_iommu.ko. The UFS module imports secure-monitor, reset, clock, regulator, PHY and SCSI-DMA interfaces.
 
-The UFS module vermagic is 6.12.81-android16-6-gca5766f3795d-4k; the boot kernel release is 6.12.81-android16-6-g9d97702e6839-ab15827451-4k. These build IDs differ. Treat the vendor module binary as reference evidence only; do not load it as a matched module set or claim exact source correspondence.
+The UFS module vermagic is 6.12.81-android16-6-gca5766f3795d-4k; the boot kernel release is 6.12.81-android16-6-g9d97702e6839-ab15827451-4k. These strings differ even though the kernel image and selected module binaries are exact matches to the OBLUE prebuilt package. This discrepancy remains unresolved; do not infer module loadability without a live module-load log or exact build configuration.
 
 The Android 16 DTB UFS node:
 - /soc/ufshci@112b0000, compatible mediatek,mt8183-ufshci.

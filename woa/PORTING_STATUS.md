@@ -13,11 +13,12 @@ The exact user Library archive Tank3ProWoA_source_v1.13.zip was found and materi
 - vendor/MediaTek-WOA-Drivers: pinned to 63eda3ae12957cd1ef4f3242bb6bd9ee18ff3682.
 - vendor/OBLUE-MT6895-Common: pinned to 13d7d1a3229e9bfb47fe7814b7254b2eca91233a.
 - vendor/OBLUE-TANK3-Device: pinned to 0313d5ce19e4bf2ba71e00aac2827928547bbd71.
-- Public OBLUE Tank 3 family kernel branches remain Linux 5.10.x, not the matching Android 16 6.12.81 source.
+- vendor/OBLUE-TANK3-A16-Kernel-Prebuilt: pinned to d13937b12012dd71c33a986c16116e8f6951445a; exact binary match to stock Android 16 boot kernel, DTB, DTBO and selected modules. This is prebuilt only, not full kernel source.
+- Older OBLUE Tank 3 source branches remain Linux 5.10.x.
 
 ## Android 16 kernel evidence
 
-The supplied stock vendor_boot contains 214 modules, including MTK UFS, PHY, MT6895 clocks, MT6895 SCPSYS and IOMMU modules. The UFS module vermagic is 6.12.81-android16-6-gca5766f3795d-4k, while boot.img kernel release is 6.12.81-android16-6-g9d97702e6839-ab15827451-4k. The build IDs differ, so this module set is reference evidence only.
+The supplied stock vendor_boot contains 214 modules. The OBLUE A16 prebuilt package is an exact binary match for boot.img-kernel/Image.gz, vendor_boot DTB, dtbo.img, modules.load, modules.load.recovery and seven UFS/PHY/clock/SCPSYS/IOMMU modules. Exact Git blob SHA-1 values are in ANDROID16_PREBUILT_MATCH.md. The UFS module vermagic is 6.12.81-android16-6-gca5766f3795d-4k, while the boot kernel release is 6.12.81-android16-6-g9d97702e6839-ab15827451-4k; this mismatch remains unresolved despite the exact binary match.
 
 The Android 16 DTB UFS node has no id/phys/iommus/dma-coherent properties. The MTK Linux driver defaults host_id to 0 when id is absent. It declares mediatek,ufs-rtff-mtcmos, so secure-world MTCMOS control is part of the Linux reference initialization sequence.
 
