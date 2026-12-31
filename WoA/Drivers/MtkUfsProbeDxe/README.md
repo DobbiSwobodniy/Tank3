@@ -51,3 +51,6 @@ This is intentional. It prevents a diagnostic DXE module from hanging the phone 
 - No claim that Windows can yet see the UFS device.
 
 The module is a diagnostic scaffold, not a working UFS storage driver. A successful build alone will not establish hardware support.
+
+
+The exact Android 16 binary DTB is audited by `WoA/EDK2/tools/inspect_tank3_ufs_dtb.py`; the probe remains GCD-only and does not access UFS hardware.
