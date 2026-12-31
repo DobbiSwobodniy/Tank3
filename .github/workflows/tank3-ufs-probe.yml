@@ -8,6 +8,7 @@ on:
       - 'WoA/EDK2/Tank3UfsProbePkg.dsc'
       - 'WoA/EDK2/Acpi/**'
       - 'WoA/EDK2/tools/**'
+      - '.github/workflows/tank3-ufs-probe.yml'
   pull_request:
     paths:
       - 'WoA/Drivers/MtkUfsProbeDxe/**'
