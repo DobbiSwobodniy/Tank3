@@ -13,6 +13,7 @@ on:
       - 'WoA/Drivers/MtkUfsProbeDxe/**'
       - 'WoA/EDK2/Tank3UfsProbePkg.dsc'
       - 'WoA/EDK2/Acpi/**'
+      - 'WoA/EDK2/tools/**'
   workflow_dispatch:
 
 permissions:
