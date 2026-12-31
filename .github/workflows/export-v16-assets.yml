@@ -1,37 +1,47 @@
+name: Export Android 16 Recovery Assets
 
-имя:           дни удержания
-
-на:
+on:
   workflow_dispatch:
-  толкать:
-    пути:
-      - .github/workflows/export-v16-assets.yml
+    inputs:
+      release_tag:
+        description: GitHub release tag containing the stock Android 16 images
+        required: true
+        default: V16.0.0_vendor
+        type: string
 
-разрешения:
-  содержание: читать
+permissions:
+  contents: read
 
-работа:
-  экспорт:
-    наезжает: убунту-последняя веѵрсия
-    шаги:
-      - имя: Скачать изображения Android 16
-        энв:
-          GH_TOKEN: ${{ github.токен }}
-        бегать: |
-          становить -euo pipefail
-          mkdir -p источник информации
-          гх раздел скачать V16.0.0_vendor \
-            --репозиторий "$GITHUB_REPOSITORY" \
-            --шаблон "boot.img" \
-            --шаблон "vendor_boot.img" \
-            --шаблон "dtbo.img" \
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Android 16 images
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p recovery-source
+          gh release download "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern "boot.img" \
+            --pattern "vendor_boot.img" \
+            --pattern "dtbo.img" \
             --dir recovery-source
-          источник восстановления компакт-диска
-          sha256sum boot.img vendor_boot.img dtbo.img > SHA256SUMS
+          test -s recovery-source/boot.img
+          test -s recovery-source/vendor_boot.img
+          test -s recovery-source/dtbo.img
+          (
+            cd recovery-source
+            sha256sum boot.img vendor_boot.img dtbo.img > SHA256SUMS
+          )
 
-      - имя: Загрузить изображения
-        использует: действия/upload-artifact@v4
-        с:
-          имя: tank3-android16-восстановление-источник
-          путь: источник восстановления/
-          дни удержания: 7
+      - name: Upload recovery source artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tank3-android16-recovery-source
+          path: recovery-source/
+          if-no-files-found: error
+          retention-days: 7
