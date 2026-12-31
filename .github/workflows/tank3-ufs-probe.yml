@@ -5,13 +5,11 @@ on:
     branches: [Tank3ProWoA]
     paths:
       - 'WoA/Drivers/MtkUfsProbeDxe/**'
-      - 'WoA/EDK2/**'
-      - '.github/workflows/tank3-ufs-probe.yml'
+      - 'WoA/EDK2/Tank3UfsProbePkg.dsc'
   pull_request:
     paths:
       - 'WoA/Drivers/MtkUfsProbeDxe/**'
-      - 'WoA/EDK2/**'
-      - '.github/workflows/tank3-ufs-probe.yml'
+      - 'WoA/EDK2/Tank3UfsProbePkg.dsc'
   workflow_dispatch:
 
 permissions:
