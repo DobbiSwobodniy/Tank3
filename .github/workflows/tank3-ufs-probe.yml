@@ -7,6 +7,7 @@ on:
       - 'WoA/Drivers/MtkUfsProbeDxe/**'
       - 'WoA/EDK2/Tank3UfsProbePkg.dsc'
       - 'WoA/EDK2/Acpi/**'
+      - 'WoA/EDK2/tools/**'
   pull_request:
     paths:
       - 'WoA/Drivers/MtkUfsProbeDxe/**'
@@ -38,6 +39,33 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential uuid-dev iasl nasm python3 python3-pip gcc-aarch64-linux-gnu
 
+      - name: Audit exact Android 16 UFS DTB
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tank3-ufs-dtb"
+          gh release download V16.0.0_vendor \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern "vendor_boot.img" \
+            --dir "$RUNNER_TEMP/tank3-ufs-dtb"
+          python3 project/WoA/EDK2/tools/inspect_tank3_ufs_dtb.py \
+            "$RUNNER_TEMP/tank3-ufs-dtb/vendor_boot.img" \
+            > "$RUNNER_TEMP/tank3-ufs-dtb/ufs-dtb.json"
+          python3 - "$RUNNER_TEMP/tank3-ufs-dtb/ufs-dtb.json" <<'PY'
+          import json, sys
+          report = json.load(open(sys.argv[1], encoding="utf-8"))
+          ufs = report["ufs"]
+          assert ufs["reg_cells"] == [0, 0x112B0000, 0, 0x2300], ufs["reg_cells"]
+          assert ufs["interrupt_cells"] == [0, 137, 4, 0], ufs["interrupt_cells"]
+          assert ufs["gsiv_candidate"] == 169, ufs["gsiv_candidate"]
+          assert ufs["power_domains"] is None, ufs["power_domains"]
+          assert "mediatek,ufs-rtff-mtcmos" in ufs["flags"], ufs["flags"]
+          assert "mediatek,ufs-disable-mcq" in ufs["flags"], ufs["flags"]
+          print("Android 16 UFS DTB assertions passed")
+          print("DTB SHA256:", report["image"]["dtb_container_sha256"])
+          PY
+
       - name: Compile disabled Tank3 UFS ACPI template
         run: |
           set -euo pipefail
@@ -64,6 +92,14 @@ jobs:
           set -u
           export GCC5_AARCH64_PREFIX=aarch64-linux-gnu-
           build -a AARCH64 -t GCC5 -b DEBUG -p WoA/EDK2/Tank3UfsProbePkg.dsc
+
+      - name: Upload Android 16 UFS DTB audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tank3ProWoA-Android16-UFS-DTB-audit
+          path: ${{ runner.temp }}/tank3-ufs-dtb/ufs-dtb.json
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload disabled ACPI template
         uses: actions/upload-artifact@v4
