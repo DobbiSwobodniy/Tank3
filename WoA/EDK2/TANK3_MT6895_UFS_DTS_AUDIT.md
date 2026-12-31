@@ -71,7 +71,7 @@ These are DTS reset-provider descriptions, not permission to pulse resets. Confi
 The power binding is:
 - `MT6895_POWER_DOMAIN_UFS0_SHUTDOWN = 2`.
 
-The UFS node explicitly references this domain. The DTS also contains a `mediatek,scpsys-disable-unused` consumer for this domain. The UEFI port must not assume the UFS domain remains on merely because Android booted from UFS. A proper power-domain handoff or retained-state proof is required before UFSHCI MMIO access.
+The pinned LineageOS/source DTS references this domain, but the exact Android 16 binary DTB node does **not** contain a standard `power-domains` property; it instead sets `mediatek,ufs-rtff-mtcmos`. See `TANK3_ANDROID16_UFS_BINARY_DTB_AUDIT.md`. Do not reuse the source DTS power-domain property as the Android 16 ACPI contract. The RTFF MTCMOS secure-firmware behavior must be understood before any UFSHCI MMIO access.
 
 ## DMA / IOMMU finding
 
@@ -91,3 +91,8 @@ The UFS controller node itself has no `iommus` or `dma-ranges` property in this 
 - Tank3 DTBO: https://github.com/8849-TANK3-Development/android_kernel_oblue_mt6895/blob/7c10c226b39e45b7fb1d81e9552037caaa999e99/arch/arm64/boot/dts/oblue/mediatek/tank3.dts
 - Clock binding header: https://github.com/8849-TANK3-Development/android_kernel_oblue_mt6895/blob/7c10c226b39e45b7fb1d81e9552037caaa999e99/include/dt-bindings/clock/mt6895-clk.h
 - Power binding header: https://github.com/8849-TANK3-Development/android_kernel_oblue_mt6895/blob/7c10c226b39e45b7fb1d81e9552037caaa999e99/include/dt-bindings/power/mt6895-power.h
+
+
+## Exact Android 16 binary cross-check
+
+The Library copy of the Android 16 `vendor_boot.img` was extracted and parsed. Its UFS node matches the controller base/size, GIC SPI 137, clock phandles/indices and reset phandles/names recorded above, but differs on power-domain representation and adds `mediatek,ufs-disable-mcq`. The exact binary evidence is in `WoA/EDK2/TANK3_ANDROID16_UFS_BINARY_DTB_AUDIT.md`.
