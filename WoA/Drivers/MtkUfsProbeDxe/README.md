@@ -34,7 +34,7 @@ This is intentional. It prevents a diagnostic DXE module from hanging the phone 
 
 ## Remaining work
 
-1. Extract the exact physical AO and PDN bases, UFS0 power-domain controller node, clocks and resets from the Tank 3 Pro Android 16 DTB. Do not infer the addresses from another MT6895 board.
+1. Confirm the firmware/ATF RTFF MTCMOS contract and whether LK leaves UFS power, clocks, PHY and link active for UEFI. Do not infer secure-firmware behavior from another MT6895 board.
 2. Implement an MT6895-specific UFS0 power-domain and clock provider, including parent muxes (`ufs_sel`, `aes_ufsfde_sel`) and safe AO/PDN access sequencing.
 3. Import the reset ID/bit mappings from the matching MT6895 reset binding and confirm polarity/semantics before enabling reset control.
 4. Only then enable UFSHCI register probing and confirm CAP/VER/HCS/HCE/IP version.
@@ -54,3 +54,8 @@ The module is a diagnostic scaffold, not a working UFS storage driver. A success
 
 
 The exact Android 16 binary DTB is audited by `WoA/EDK2/tools/inspect_tank3_ufs_dtb.py`; the probe remains GCD-only and does not access UFS hardware.
+
+
+## Build toolchain note
+
+Current EDK2 `master` removed the deprecated `GCC5` toolchain tag. The CI now uses `-t GCC` and `GCC_AARCH64_PREFIX=aarch64-linux-gnu-`. The previous DXE build failure was a CI toolchain-tag mismatch (`[GCC5] not defined`), not a C compilation diagnostic. The corrected workflow has been committed; its execution still needs a fresh Actions run before the DXE artifact can be called successful.
