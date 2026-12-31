@@ -11,9 +11,10 @@
 #ifndef TANK3_MTKUFS_PLATFORM_H_
 #define TANK3_MTKUFS_PLATFORM_H_
 
-/* Values derived from the Android 16 Tank 3 Pro device-tree audit. */
+/* Tank3 DTS values; re-check the Android 16 target ACPI/GIC handoff before use. */
 #define TANK3_UFSHCI_PHYS_BASE       0x112B0000ULL
 #define TANK3_UFSHCI_MMIO_LENGTH     0x2300UL
+/* Pinned Tank3 DTS: GIC_SPI 137, level-high => GIC INTID / GSIV 169. */
 #define TANK3_UFSHCI_GSIV_CANDIDATE  169UL
 
 /*
@@ -41,7 +42,8 @@
  *   - exactly one memory resource covering [base, base + 0x2300);
  *   - translated physical start == TANK3_UFSHCI_PHYS_BASE;
  *   - resource length >= TANK3_UFSHCI_MMIO_LENGTH;
- *   - one interrupt resource whose GSIV is verified against the platform.
+ *   - one level-high interrupt resource with GSIV 169, then cross-checked
+ *     against the target firmware's ACPI GIC tables and interrupt routing.
  * No MMIO read is permitted until UEFI handoff says the UFS0 domain and
  * required AO/PDN clocks are active and the controller is owned by Windows.
  */
