@@ -9,6 +9,11 @@
  */
 
 #include "win_wdm.h"
+#include "../mtkufs_tank3_platform.h"
+
+#if TANK3_UFS_ENABLE_MCQ
+#error "Tank3 Android 16 disables MCQ; implement and validate MCQ before enabling it."
+#endif
 
 /* Tank 3 Pro integration is fail-closed until UEFI handoff + SMMU are validated. */
 #define TANK3_ENABLE_CONTROLLER_HANDOFF 0
@@ -514,7 +519,7 @@ static ULONG MtkUfsFindAdapter(
 {
     MTKUFS_DEV_EXT *ext = (MTKUFS_DEV_EXT *)HwDeviceExtension;
     STOR_PHYSICAL_ADDRESS mmioAddr;
-    ULONG mmioLen = 0x2300UL;
+    ULONG mmioLen = (ULONG)TANK3_UFSHCI_MMIO_LENGTH;
 
     (void)HwContext;
     (void)BusInformation;
@@ -526,7 +531,7 @@ static ULONG MtkUfsFindAdapter(
 
     /*
      * Fail closed: only accept the ACPI-translated resource for this board.
-     * Android 16 DTB records UFSHCI at 0x112B0000, length 0x2300.
+     * Android 16 binary DTB records UFSHCI at the validated base/length.
      * No physical-address fallback and no speculative 0x3000 mapping.
      */
     if (ConfigInfo->NumberOfAccessRanges != 1 || ConfigInfo->AccessRanges == NULL) {
@@ -537,8 +542,8 @@ static ULONG MtkUfsFindAdapter(
     {
         ACCESS_RANGE *r = &(*ConfigInfo->AccessRanges)[0];
         if (!r->RangeInMemory ||
-            r->RangeStart.QuadPart != 0x112B0000ULL ||
-            r->RangeLength < 0x2300UL) {
+            r->RangeStart.QuadPart != TANK3_UFSHCI_PHYS_BASE ||
+            r->RangeLength < TANK3_UFSHCI_MMIO_LENGTH) {
             DbgPrint("tank3-ufs: rejected MMIO resource base=0x%llx len=0x%x memory=%u\\n",
                      (unsigned long long)r->RangeStart.QuadPart,
                      r->RangeLength, (unsigned)r->RangeInMemory);
@@ -1382,7 +1387,7 @@ static BOOLEAN MtkUfsStartIo(PVOID HwDeviceExtension, PSCSI_REQUEST_BLOCK Srb)
     ext->ActiveSrb = Srb;
     dsb_sy();
 
-    /* Ring doorbell slot 0 (real hardware IRQ on GIC GSIV 169 handles completion) */
+    /* Ring doorbell slot 0 (real hardware IRQ on candidate GSIV 169 handles completion) */
     mmio_write32(ext->MmioBase, UFSHCI_REG_UTRLDBR, 1u);
     return TRUE;
 }
