@@ -1,0 +1,25 @@
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = MtkUfsUicDxe
+  FILE_GUID                      = 9A5E1C23-6895-4A16-9D31-54414E4B3307
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 0.1
+  ENTRY_POINT                    = MtkUfsUicEntryPoint
+[Sources]
+  MtkUfsUicDxe.c
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  Tank3ProPkg/Tank3ProPkg.dec
+[LibraryClasses]
+  UefiDriverEntryPoint
+  UefiLib
+  DebugLib
+  BaseLib
+  MmioLib
+  TimerLib
+  PcdLib
+[Pcd]
+  gTank3ProPkgTokenSpaceGuid.PcdMtkUfsHcBase
+  gTank3ProPkgTokenSpaceGuid.PcdMtkUfsHcSize
+  gTank3ProPkgTokenSpaceGuid.PcdMtkUfsAllowUicCommands

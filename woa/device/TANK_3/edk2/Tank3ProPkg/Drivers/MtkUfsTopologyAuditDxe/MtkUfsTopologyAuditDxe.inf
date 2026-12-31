@@ -1,0 +1,17 @@
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = MtkUfsTopologyAuditDxe
+  FILE_GUID                      = 8C7A4E10-6895-4A16-9A2D-000000000010
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 0.1
+  ENTRY_POINT                    = MtkUfsTopologyAuditEntryPoint
+[Sources]
+  MtkUfsTopologyAuditDxe.c
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  Tank3ProPkg/Tank3ProPkg.dec
+[LibraryClasses]
+  UefiDriverEntryPoint
+  UefiLib
+  DebugLib

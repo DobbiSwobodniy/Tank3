@@ -1,45 +1,54 @@
-# MediaTek-WOA + OBLUE source audit for Tank 3 Pro
+# Tank 3 Pro UFS / MediaTek-WOA source audit
 
-## Pinned upstreams
+## User source baseline
 
-- MediaTek-WOA/Mu-MediaTek: 1e5dde07dc7a011dc3f4e35e9819f187b165c3d1
-- MediaTek-WOA/MediaTek-WOA-Drivers: 63eda3ae12957cd1ef4f3242bb6bd9ee18ff3682
-- OBLUE Tank 3 family kernel reference: 8849-TANK3-Development/android_kernel_oblue_mt6895, branch lineage-20, commit 7c10c226b39e45b7fb1d81e9552037caaa999e99 (Linux 5.10.198).
+The recovered `Tank3ProWoA_source_v1.13.zip` SHA-256 is `c4a934cdaabce1c9fa3b7eb2c6b25f9b380b23c00f7c2636de352b03645c40e1`. Its complete static audit/host-test/AArch64 compile script passed locally.
 
-## EDK2 reference: MT6895Pkg
+## MediaTek-WOA upstream
 
-The upstream SoC package contains MtkUfsDxe, MtkUfsPassThruDxe and MtkUfsDiagDxe.
+- Mu-MediaTek: 1e5dde07dc7a011dc3f4e35e9819f187b165c3d1
+- MediaTek-WOA-Drivers: 63eda3ae12957cd1ef4f3242bb6bd9ee18ff3682
 
-The reference MtkUfsDxe is board-dependent. Its source comments assume LK has already initialized the UFS PHY, clocks and UniPro link. It performs a MediaTek SiP device-reset call (0xC2000276), reference-clock handling and UniPro pre/post-link sequences. It uses identity DMA and cache maintenance based on the reference board's assumed IOMMU state, and constrains descriptor addresses to the 32-bit path.
+The MT6895 UEFI reference includes MtkUfsDxe, MtkUfsPassThruDxe and MtkUfsDiagDxe. The reference driver assumes the bootloader has already initialized PHY, clocks and UniPro; it uses MediaTek SiP reset/reference-clock calls and identity-DMA assumptions. Do not copy its board-specific sequence or identity-DMA behavior into Tank 3 Pro without matching firmware evidence.
 
-Do not copy this sequence or identity-DMA assumption into TANK_3 unchanged. Tank 3 Pro has its own ten clock references, three resets, three supplies and UFS0 MTCMOS/RTFF property. Matching vendor-kernel and secure-firmware behavior must be recovered first.
+## OBLUE Tank 3 family source
 
-## OBLUE Tank 3 family kernel cross-check
+- Kernel repo: 8849-TANK3-Development/android_kernel_oblue_mt6895
+- lineage-20 commit: 7c10c226b39e45b7fb1d81e9552037caaa999e99 (Linux 5.10.198)
+- Common device tree commit: 13d7d1a3229e9bfb47fe7814b7254b2eca91233a
+- Tank 3 product config commit: 0313d5ce19e4bf2ba71e00aac2827928547bbd71
 
-The public OBLUE source is Linux 5.10.198 on lineage-20. Its MT6895 DTS identifies UFSHCI at 0x112B0000 + 0x2300, GIC SPI 137 / GSIV 169, ten named clocks, UFS0_SHUTDOWN power domain, VEMC/VUFS12/VUFS18 supplies, and unipro_rst/crypto_rst/hci_rst resets. The UFS node has no iommus or dma-coherent property.
+The public Tank 3 family DTS corroborates UFSHCI 0x112B0000 + 0x2300, SPI 137 / GSIV 169, ten clock dependencies, UFS0_SHUTDOWN, VEMC/VUFS12/VUFS18 supplies and unipro_rst/crypto_rst/hci_rst. Newer public branches were checked; the kernel sources remain 5.10.x, not the current 6.12.81 Android 16 build. This is a hardware-family reference only.
 
-Its Linux UFS driver asserts HCI/crypto/UniPro resets in a defined order and coordinates reference clock and PHY/UniPro state through MediaTek-specific hooks. These are useful source references, not permission to replay the sequence from DXE.
+## Android 16 DTB audit
 
-Critical caveat: the OBLUE common device-tree README explicitly says TANK X (6.12 / Android 16) is a different platform and is not covered by this Tank 3 family source. The user's currently recorded Android 16 kernel is 6.12.81. Therefore this 5.10.198 source is a family reference, not the verified matching source for the installed Android 16 build.
+- UFS node: /soc/ufshci@112b0000, compatible mediatek,mt8183-ufshci.
+- AO syscon: 0x112B8000; PDN syscon: 0x112BC000.
+- Clock names: phy_tx_sym, phy_rx_sym0, phy_rx_sym1, unipro_sys, unipro_sap, phy_sap, ufs_ck, ufs_fde_ck, ufs_fde, ufs.
+- Resets: unipro_rst, crypto_rst, hci_rst.
+- Supplies: vemc, mt6363_vufs12, mt6363_vufs18. DTB regulator constraints are not runtime voltage setpoints.
+- Flags: mediatek,ufs-rtff-mtcmos, mediatek,ufs-disable-mcq, mediatek,ufs-qos.
+- /soc/dma-ranges identity aperture [0,64 GiB), no UFS iommus or dma-coherent property. This does not prove runtime DMA translation or cache coherency.
 
-## Windows reference: MT6895 Storport miniport
+## Local driver architecture from v1.13
 
-The upstream soc/mt6895/mtkufs/mtkufs.c is a Windows ARM64 Storport miniport. It uses ACPI ID MTKU0001, documents MMIO 0x112B0000 and GSIV 169, exposes one logical unit and forces commands to physical UFS LUN 2, and includes a virtual GPT filter/write guard plus reference-board DMA and interrupt assumptions.
+- MtkUfsDma.c builds UCD/UTRD/PRDT and performs cache synchronization.
+- MtkUfsDmaAlloc.c allocates pages below the 64-GiB aperture but deliberately leaves DeviceAddressValid FALSE.
+- MtkUfsDmaMap.c requires explicit platform Map/Unmap callbacks. There is no MT6895 mapper.
+- MtkUfsDxeEntryPoint returns EFI_UNSUPPORTED and claims no controller.
+- UfsExecScsi returns EFI_UNSUPPORTED; no doorbell or SCSI request is issued.
+- Probe PCDs default to zero; PDN and UIC access are gated; AO clock writes are disabled.
 
-Tank 3 Pro DTB independently confirms UFSHCI base/size and GIC SPI 137 / GSIV 169. Android 16 scatter maps LU0 to preloader, LU1 to preloader_backup, and LU2 to the user partition set. LU2-only visibility is a promising starting point, but live LUN descriptors, capacity, sector size and GPT geometry must be verified before enabling it. The upstream GPT filter/write guard is not imported.
+The prior experimental identity mapper was removed because converting an EFI physical/CPU pointer directly to a device address is not proof of DMA reachability and contradicts the v1.13 design contract.
 
-## First local implementations
+## Fix applied
 
-1. MtkUfsDmaIdentityBackendLib is an EDK2 library class whose UFS_DMA_MAPPING_OPS interface matches the v1.13 project mapper. It remains default-disabled and is not an SMMU implementation. DTB identity dma-ranges is used only as a bounds check; runtime translation must be proven separately. It is not yet mapped into the platform DSC or called by MtkUfsDxe.
-2. Tank3UfsProbeDxe is a read-only UFSHCI diagnostic DXE driver. It reads CAP/VER/HCS/HCE, interrupt state, UTRL/UTMRL registers, XOUFS_CTRL and REFCLK_CTRL. It does not write MMIO, allocate DMA, ring doorbells or issue UFS commands. Run it only when UFS0 is known powered and the MMIO aperture is accessible; read-only access to a clock-gated block can still fault or stall.
+UfsConfigureUtrl previously programmed UTRLBA/UTRLBAU from Utrl.Base. It now requires Utrl.Mapped and Utrl.DeviceAddressValid, checks DeviceAddress alignment/address width, and writes Utrl.DeviceAddress. This prevents a future queue start from silently using an unverified EFI physical address.
 
-## Next tasks
+## Next steps
 
-1. Identify the exact matching Android 16 6.12.81 vendor-kernel source and DTB; do not assume the public 5.10.198 branch is equivalent.
-2. Determine whether LK leaves UFS PHY/link initialized at DXE entry and whether SiP reset/reference-clock calls are valid on TANK_3.
-3. Validate UFS0 MTCMOS/RTFF, clock mux/gates, reset and PMIC sequencing.
-4. Prove runtime DMA translation and cache behavior before enabling DMA submission.
-5. Build the complete EDK2 platform, run the read-only UFS probe, validate ACPI resources, and only then attempt read-only UFS enumeration.
-6. Adapt the MT6895 Storport miniport; test read-only enumeration before writes.
-
-No upstream Xiaomi board-specific memory map, panel, touch, PMIC sequence or partition policy is copied. No TANK_3 UEFI image or Windows storage driver has been built or hardware-tested yet.
+1. Recover matching 6.12.81 vendor kernel source, LK/secure-firmware behavior, and exact platform resource sequence.
+2. Establish UFS0 power-domain/RTFF, clocks, resets, PHY and PMIC order.
+3. Prove DMA/IOMMU/SMMU mapping and cache coherency before implementing Map/Unmap.
+4. Build a full EDK2 platform and run only the PCD-gated read-only probes.
+5. Add UFS device descriptor/Query and SCSI read-only path only after the hardware and DMA prerequisites are satisfied.

@@ -1,0 +1,30 @@
+{
+  "device": "Unihertz Tank 3 Pro / TANK_3 / MT6895",
+  "source_dtb": "hardware/tank3_android16_vendorboot_dtb.dtb",
+  "ufshci": {
+    "path": "/soc/ufshci@112b0000",
+    "compatible": ["mediatek,mt8183-ufshci"],
+    "reg": ["0x0","0x112b0000","0x0","0x2300"],
+    "iommus_property_present": false,
+    "iommu_map_property_present": false,
+    "dma_coherent_property_present": false,
+    "dma_coherency_assumption": "not declared; treat as non-coherent until platform proves otherwise",
+    "dma_ranges_inherited_from": "/soc"
+  },
+  "dma_ranges": {
+    "child_bus_base": "0x0",
+    "parent_bus_base": "0x0",
+    "size_bytes": 68719476736,
+    "size_hex": "0x1000000000",
+    "end_exclusive": "0x1000000000",
+    "identity_translation": true,
+    "no_iommu_binding_declared_for_ufs": true
+  },
+  "interrupt": {"gic_compatible":["arm,gic-v3"],"specifier":["0x0","0x89","0x4","0x0"],"type":"SPI","gsiv":169},
+  "safety": {
+    "dma_address_is_not_yet_runtime_proven": true,
+    "cache_maintenance_required_before_enabling_dma": true,
+    "no_controller_dma_submission_enabled": true
+  },
+  "audit": {"passed":true,"errors":[]}
+}

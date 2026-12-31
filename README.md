@@ -1,14 +1,21 @@
 # Tank 3 Pro WoA development
 
-The Windows-on-ARM64 work is tracked on branch tank3pro-woa-port.
+Branch: `tank3pro-woa-port`.
 
-- vendor/Mu-MediaTek — upstream MediaTek Project Mu / EDK2 ports.
-- vendor/MediaTek-WOA-Drivers — upstream Windows ARM64 drivers.
-- vendor/OBLUE-MT6895-Common — OBLUE MT6895 family device-tree/build reference.
-- vendor/OBLUE-TANK3-Device — OBLUE Tank 3 product configuration reference.
-- woa/PORTING_STATUS.md — current state and blockers.
-- woa/UPSTREAM_AUDIT.md — audit of upstream MT6895 UFS implementations and OBLUE Tank 3 kernel references.
-- woa/device/TANK_3/BOARD_NOTES.md — Tank 3 Pro Android 16 DTB-derived facts.
-- woa/device/TANK_3/edk2/Tank3ProPkg — TANK_3-specific EDK2 package work.
+The active device-specific baseline is the user-provided `Tank3ProWoA_source_v1.13.zip` (SHA-256 `c4a934cdaabce1c9fa3b7eb2c6b25f9b380b23c00f7c2636de352b03645c40e1`). Its EDK2 package, UFS DMA/descriptor sources, diagnostics and host tests are being maintained directly in this repository under `woa/device/TANK_3` and `tools`.
 
-The identity-DMA backend is default-disabled. Tank3UfsProbeDxe is a read-only UFSHCI diagnostic driver; it never submits a UFS command or starts DMA. No firmware image is approved for flashing.
+Upstream references pinned as Git submodules:
+- `vendor/Mu-MediaTek` — MediaTek Project Mu / EDK2.
+- `vendor/MediaTek-WOA-Drivers` — MediaTek Windows ARM64 drivers.
+- `vendor/OBLUE-MT6895-Common` — OBLUE MT6895 common device-tree/build reference.
+- `vendor/OBLUE-TANK3-Device` — OBLUE Tank 3 product configuration reference.
+
+Current implementation is still bring-up scaffolding, not a bootable Windows package:
+- UFS host-controller MMIO PCDs default to zero.
+- UFS0 PDN probe and UIC command execution are gated off.
+- AO clock writes are gated off.
+- UFS DXE entry point does not claim or initialize the controller.
+- SCSI submission returns `EFI_UNSUPPORTED`.
+- No MT6895 DMA mapping backend exists; do not convert EFI physical addresses into DMA addresses by assumption.
+
+Run `sh tools/run_all_checks.sh` for the host tests, AArch64 object compilation and DMA address-safety audit. This is not a full EDK2 platform build or a hardware test.

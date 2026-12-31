@@ -1,10 +1,10 @@
-name: Tank 3 Pro WoA DMA backend host test
+name: Tank 3 Pro WoA source checks
 on:
   push:
     branches: [tank3pro-woa-port]
     paths:
-      - 'woa/device/TANK_3/edk2/Tank3ProPkg/Drivers/MtkUfsDmaIdentityBackend/**'
-      - 'woa/device/TANK_3/tests/**'
+      - 'woa/device/TANK_3/edk2/Tank3ProPkg/**'
+      - 'tools/**'
       - '.github/workflows/tank3pro-woa-dma-backend.yml'
   pull_request:
     branches: [tank3pro-woa-port]
@@ -12,11 +12,9 @@ on:
 permissions:
   contents: read
 jobs:
-  host-test:
+  source-checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Run guarded DMA backend host tests
-        run: bash woa/device/TANK_3/tests/run_identity_dma_backend.sh
-      - name: Compile AArch64 DXE object
-        run: bash woa/device/TANK_3/tests/cross_compile_identity_dma_backend.sh
+      - name: Run source and DMA checks
+        run: sh tools/run_all_checks.sh

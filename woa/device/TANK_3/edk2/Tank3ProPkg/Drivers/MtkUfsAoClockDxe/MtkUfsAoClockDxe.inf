@@ -1,0 +1,22 @@
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = MtkUfsAoClockDxe
+  FILE_GUID                      = B2B9D2D1-6895-4A16-9A2D-000000000005
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 0.1
+  ENTRY_POINT                    = MtkUfsAoClockEntryPoint
+[Sources]
+  MtkUfsAoClockDxe.c
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  Tank3ProPkg/Tank3ProPkg.dec
+[LibraryClasses]
+  UefiDriverEntryPoint
+  UefiLib
+  DebugLib
+  MmioLib
+  PcdLib
+[Pcd]
+  gTank3ProPkgTokenSpaceGuid.PcdMtkUfsAoCfgBase
+  gTank3ProPkgTokenSpaceGuid.PcdMtkUfsEnableAoClocks

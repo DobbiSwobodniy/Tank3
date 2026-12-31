@@ -1,0 +1,21 @@
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = MtkUfsPdnProbeDxe
+  FILE_GUID                      = B2B9D2D1-6895-4A16-9A2D-000000000008
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 0.1
+  ENTRY_POINT                    = MtkUfsPdnProbeEntryPoint
+[Sources]
+  MtkUfsPdnProbeDxe.c
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  Tank3ProPkg/Tank3ProPkg.dec
+[LibraryClasses]
+  UefiDriverEntryPoint
+  DebugLib
+  MmioLib
+  PcdLib
+[Pcd]
+  gTank3ProPkgTokenSpaceGuid.PcdMtkUfsPdnCfgBase
+  gTank3ProPkgTokenSpaceGuid.PcdMtkUfs0PowerDomainOn

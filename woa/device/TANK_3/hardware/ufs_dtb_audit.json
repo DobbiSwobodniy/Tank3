@@ -1,0 +1,21 @@
+{
+  "source": "Tank3ProWoA_source_v1.13.zip / hardware/tank3_android16_vendorboot_dtb.dtb",
+  "source_sha256": "cfd9ffae6aff6cf0908e9b5af95e0f45aec643d2846709c2a9f6b4889c12fde5",
+  "dtb_size": 335639,
+  "device": "Unihertz Tank 3 Pro / TANK_3 / MT6895",
+  "android_target": 16,
+  "ufshci": {
+    "path": "/soc/ufshci@112b0000",
+    "compatible": ["mediatek,mt8183-ufshci"],
+    "base": "0x112b0000",
+    "size": "0x2300",
+    "interrupt": ["0x0","0x89","0x4","0x0"],
+    "flags": ["mediatek,ufs-rtff-mtcmos","mediatek,ufs-disable-mcq","mediatek,ufs-qos"]
+  },
+  "ao_syscon": "0x112b8000",
+  "pdn_syscon": "0x112bc000",
+  "clock_names": ["phy_tx_sym","phy_rx_sym0","phy_rx_sym1","unipro_sys","unipro_sap","phy_sap","ufs_ck","ufs_fde_ck","ufs_fde","ufs"],
+  "reset_names": ["unipro_rst","crypto_rst","hci_rst"],
+  "supplies": ["vemc","mt6363_vufs12","mt6363_vufs18"],
+  "safety": "DTB facts only. Does not prove runtime power, DMA/IOMMU mapping, cache coherency or firmware ownership."
+}
