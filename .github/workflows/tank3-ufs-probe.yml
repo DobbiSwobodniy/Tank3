@@ -8,6 +8,8 @@ on:
       - 'WoA/EDK2/Tank3UfsProbePkg.dsc'
       - 'WoA/EDK2/Acpi/**'
       - 'WoA/EDK2/tools/**'
+      - 'WoA/Windows/**'
+      - 'WoA/docs/**'
       - '.github/workflows/tank3-ufs-probe.yml'
   pull_request:
     paths:
@@ -69,6 +71,14 @@ jobs:
           print("DTB SHA256:", report["image"]["dtb_container_sha256"])
           PY
 
+
+      - name: Audit fail-closed UFS hardware access policy
+        run: |
+          set -euo pipefail
+          python3 project/WoA/EDK2/tools/audit_tank3_ufs_safety.py \
+            > "$RUNNER_TEMP/tank3-ufs-safety.json"
+          cat "$RUNNER_TEMP/tank3-ufs-safety.json"
+
       - name: Compile disabled Tank3 UFS ACPI template
         run: |
           set -euo pipefail
@@ -103,6 +113,14 @@ jobs:
           set -u
           export GCC_AARCH64_PREFIX=aarch64-linux-gnu-
           build -a AARCH64 -t GCC -b DEBUG -p WoA/EDK2/Tank3UfsProbePkg.dsc
+
+      - name: Upload UFS fail-closed policy audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tank3ProWoA-UFS-Safety-Audit
+          path: ${{ runner.temp }}/tank3-ufs-safety.json
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload Android 16 UFS DTB audit report
         uses: actions/upload-artifact@v4
