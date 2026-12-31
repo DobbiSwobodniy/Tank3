@@ -10,6 +10,8 @@ typedef uintptr_t UINTN;
 typedef uint64_t EFI_PHYSICAL_ADDRESS;
 typedef uint64_t EFI_STATUS;
 typedef void VOID;
+typedef void *EFI_HANDLE;
+typedef struct _EFI_SYSTEM_TABLE EFI_SYSTEM_TABLE;
 typedef unsigned char BOOLEAN;
 #define EFIAPI
 #define IN
