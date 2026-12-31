@@ -35,7 +35,7 @@ jobs:
         with:
           repository: tianocore/edk2
           path: edk2
-          submodules: recursive
+          submodules: false
 
       - name: Install build dependencies
         run: |
@@ -73,6 +73,11 @@ jobs:
         run: |
           set -euo pipefail
           iasl -tc -p "$RUNNER_TEMP/Tank3Ufs" project/WoA/EDK2/Acpi/Tank3Ufs.asl
+
+      - name: Initialize BaseTools Brotli submodule only
+        working-directory: edk2
+        run: |
+          git submodule update --init BaseTools/Source/C/BrotliCompress/brotli
 
       - name: Build EDK2 BaseTools
         working-directory: edk2
