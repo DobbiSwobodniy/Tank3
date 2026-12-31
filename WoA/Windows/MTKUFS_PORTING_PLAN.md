@@ -67,3 +67,30 @@ A driver build is not a hardware validation. The first usable milestone requires
 - no writes are issued and no GPT virtualization is enabled.
 
 No bootable Windows image, functional Tank3 UFS driver, or successful hardware I/O is claimed at this stage.
+
+## Implementation update — 2026-12-31
+
+A local MT6895 source port now exists at `WoA/Windows/MediaTekWOA/`.
+It includes the pinned upstream Storport source, the required WDM ABI header,
+a development INF, and a fail-closed Tank3 adaptation.
+
+The current local source:
+- validates the exact ACPI MMIO base and minimum resource length;
+- removes the hard-coded MMIO fallback;
+- maps but does not read the UFSHCI register range during FindAdapter;
+- does not allocate or program DMA rings;
+- keeps controller handoff disabled at compile time;
+- refuses all SCSI requests while handoff is disabled;
+- includes a read-only SCSI command whitelist for the future enabled path;
+- refuses controller reset until Tank3-specific sequencing is implemented.
+
+ARM64 COFF compile check passed in GitHub Actions run:
+https://github.com/DobbiSwobodniy/Tank3/actions/runs/53036913139
+
+Artifact is a 3,276-byte `.obj`, not a linked or signed `.sys`.
+
+A separate audit found the MediaTek-WOA Mu-MediaTek MT6895 UEFI DXE and UFS
+Pass Thru implementation. It is now the selected UEFI reference architecture,
+but its pearl-board assumptions (SMC reset service, REFCLK, UniPro sequencing,
+identity DMA/no-IOMMU) remain unverified for Tank 3 Pro. See
+`WoA/EDK2/MT6895_UPSTREAM_UFS_DXE_AUDIT.md`.
