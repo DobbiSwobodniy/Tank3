@@ -4,16 +4,16 @@ import re
 root=Path(__file__).resolve().parents[1]
 src=(root/"woa/device/TANK_3/edk2/Tank3ProPkg/Drivers/MtkUfsDxe/MtkUfsDxe.c").read_text()
 m=re.search(r"UfsConfigureUtrl\s*\([^)]*\)\s*\{(.*?)\n\}",src,re.S)
-assert m, "UfsConfigureUtrl function not found"
+assert m
 body=m.group(1)
-assert "!P->Utrl.Mapped" in body, "UTRL must have a live mapping token"
-assert "!P->Utrl.DeviceAddressValid" in body, "UTRL must require a validated device address"
-assert "P->Utrl.DeviceAddress" in body, "UTRL base must use controller-visible address"
-assert "P->Utrl.Base" not in body, "EFI physical allocation address must not be written to UTRL"
+assert "!P->Utrl.Mapped" in body and "!P->Utrl.DeviceAddressValid" in body
+assert "P->Utrl.DeviceAddress" in body and "P->Utrl.Base" not in body
 entry=(root/"woa/device/TANK_3/edk2/Tank3ProPkg/Drivers/MtkUfsDxe/MtkUfsDxeEntry.c").read_text()
-assert "return EFI_UNSUPPORTED" in entry and "Mmio" not in entry, "DXE entry must remain inert"
+assert "MtkUfsSipBuildArgs" in entry and "ArmCallSmc" not in entry
+assert "return EFI_UNSUPPORTED" in entry and "Mmio" not in entry
 scsi=re.search(r"UfsExecScsi\s*\([^)]*\)\s*\{(.*?)\n\}",src,re.S)
-assert scsi and "return EFI_UNSUPPORTED" in scsi.group(1), "SCSI submission must remain disabled"
+assert scsi and "return EFI_UNSUPPORTED" in scsi.group(1)
 dec=(root/"woa/device/TANK_3/edk2/Tank3ProPkg/Tank3ProPkg.dec").read_text()
-assert "PcdMtkUfsHcBase|0x0" in dec and "PcdMtkUfsHcSize|0x0" in dec, "UFS MMIO must default disabled"
-print("PASS: UTRL requires mapped controller-visible DMA address; DXE/SCSI remain inert")
+assert "PcdMtkUfsHcBase|0x0" in dec and "PcdMtkUfsHcSize|0x0" in dec
+assert "PcdMtkUfsAllowSipCalls|FALSE" in dec
+print("PASS: UTRL requires validated device address; DXE stays inert; SMC remains PCD-disabled")

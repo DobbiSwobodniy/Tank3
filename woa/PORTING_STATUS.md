@@ -4,9 +4,7 @@ Target: Unihertz Tank 3 Pro / TANK_3 / MT6895 (Dimensity 8200), Windows 11 ARM64
 
 ## Source baseline recovered
 
-The exact user Library archive `Tank3ProWoA_source_v1.13.zip` was found and materialized. SHA-256 verified: `c4a934cdaabce1c9fa3b7eb2c6b25f9b380b23c00f7c2636de352b03645c40e1`.
-
-The EDK2 Tank3ProPkg sources, UFS DMA/descriptor implementation, AO/PDN/topology/UIC diagnostics and host tests are now being maintained in this repository. The archive's source claims and test scripts were checked directly; `tools/run_all_checks.sh` from the archive passed all static audits, host tests and AArch64 object compiles in the local working environment.
+The exact user Library archive `Tank3ProWoA_source_v1.13.zip` was found and materialized. SHA-256 verified: `c4a934cdaabce1c9fa3b7eb2c6b25f9b380b23c00f7c2636de352b03645c40e1`. Its EDK2 package, UFS DMA/descriptor implementation, diagnostics and host tests are maintained directly in this repository.
 
 ## Repository integration
 
@@ -15,17 +13,15 @@ The EDK2 Tank3ProPkg sources, UFS DMA/descriptor implementation, AO/PDN/topology
 - vendor/MediaTek-WOA-Drivers: pinned to 63eda3ae12957cd1ef4f3242bb6bd9ee18ff3682.
 - vendor/OBLUE-MT6895-Common: pinned to 13d7d1a3229e9bfb47fe7814b7254b2eca91233a.
 - vendor/OBLUE-TANK3-Device: pinned to 0313d5ce19e4bf2ba71e00aac2827928547bbd71.
-- OBLUE Tank 3 family kernel reference: android_kernel_oblue_mt6895, branch lineage-20, commit 7c10c226b39e45b7fb1d81e9552037caaa999e99 (Linux 5.10.198). Newer public branches checked (lineage-21/22.1/22.2 and rice/lineage-23.0) remain 5.10; none is the matching 6.12.81 source.
+- Public OBLUE Tank 3 family kernel branches remain Linux 5.10.x, not the matching Android 16 6.12.81 source.
 
-## Verified static hardware data
+## Android 16 kernel evidence
 
-- UFSHCI /soc/ufshci@112b0000, compatible mediatek,mt8183-ufshci, MMIO 0x112B0000 + 0x2300.
-- GIC SPI INTID 137 / expected GSIV 169; ACPI routing and live interrupt delivery are untested.
-- AO syscon 0x112B8000; PDN syscon 0x112BC000.
-- Ten clock references, three reset references and three PMIC supply phandles.
-- UFS flags include mediatek,ufs-rtff-mtcmos, mediatek,ufs-disable-mcq and mediatek,ufs-qos.
-- /soc/dma-ranges describes identity translation over 64 GiB, but this is DT evidence only. UFS has no explicit iommus or dma-coherent property. Runtime SMMU/bus translation and cache behavior remain unproven.
-- Android 16 scatter maps LU0 to preloader, LU1 to preloader_backup, and LU2 to the user/Android partition set. Live LUN descriptors and capacity still need verification.
+The supplied stock vendor_boot contains 214 modules, including MTK UFS, PHY, MT6895 clocks, MT6895 SCPSYS and IOMMU modules. The UFS module vermagic is 6.12.81-android16-6-gca5766f3795d-4k, while boot.img kernel release is 6.12.81-android16-6-g9d97702e6839-ab15827451-4k. The build IDs differ, so this module set is not a verified match for the boot kernel and must not be loaded as-is.
+
+The Android 16 DTB UFS node has no id/phys/iommus/dma-coherent properties. The MTK Linux driver defaults host_id to 0 when id is absent. It declares mediatek,ufs-rtff-mtcmos, so secure-world MTCMOS control is part of the Linux reference initialization sequence.
+
+A public 6.12 MTK UFS driver reference from an MT6993 device was audited only for the shared SMC ABI and sequence. It is not the Tank 3 Pro's exact platform source.
 
 ## Current EDK2 implementation
 
@@ -35,12 +31,13 @@ The EDK2 Tank3ProPkg sources, UFS DMA/descriptor implementation, AO/PDN/topology
 4. Cache maintenance: direction-aware AArch64 cache operations.
 5. UFS DXE: MMIO range checks, bounded UIC/UTRL helper code; entry point remains inert and returns EFI_UNSUPPORTED.
 6. Diagnostics: UFSHCI probe, AO clock readback, PDN readback (blocked unless UFS0 ON is explicitly guaranteed), topology audit and UIC transport (disabled by PCD).
+7. MtkUfsSipLib models the MTK UFS SMC64 argument layout and MTCMOS/refclk/device-reset/crypto/M-PHY commands. All actual calls are blocked by PcdMtkUfsAllowSipCalls=FALSE. The DXE entry point only builds/checks an argument block; it does not execute SMC.
 
-## Correctness fix in this increment
+## Correctness fix
 
-The earlier UfsConfigureUtrl implementation used `Utrl.Base`, which is only the EFI physical allocation address. It now requires both `Mapped` and `DeviceAddressValid`, and programs UTRLBA/UTRLBAU from `Utrl.DeviceAddress`. A static audit prevents regression.
+UfsConfigureUtrl requires both Mapped and DeviceAddressValid, checks DeviceAddress alignment/address width, and programs UTRLBA/UTRLBAU from DeviceAddress, never from the EFI physical allocation Base.
 
-The experimental identity mapper previously added in this branch was removed. It merely cast a CPU/EFI address to a device address, which contradicts the v1.13 DMA contract and is not a valid MT6895 DMA backend.
+The earlier experimental identity mapper was removed. It merely cast a CPU/EFI address to a device address, which is not proof of DMA reachability and contradicts the v1.13 mapping contract.
 
 ## Safety defaults
 
@@ -48,22 +45,24 @@ The experimental identity mapper previously added in this branch was removed. It
 - PcdMtkUfs0PowerDomainOn = FALSE.
 - PcdMtkUfsEnableAoClocks = FALSE.
 - PcdMtkUfsAllowUicCommands = FALSE.
+- PcdMtkUfsAllowSipCalls = FALSE.
 - UFS DXE entry does not bind or initialize the controller.
 - UfsExecScsi returns EFI_UNSUPPORTED; no UTRL doorbell or SCSI request is issued.
 
 ## Validation
 
-- The original v1.13 `tools/run_all_checks.sh` passed locally: all static audit scripts, host tests and AArch64 object compiles.
-- The updated host tests and DMA mapping tests are committed with a new static audit for UTRL device-address use.
+- Local host tests, AArch64 object compilation and UTRL DMA-address static audit pass.
+- GitHub Actions source-check workflow run #7 completed successfully for commit 7506d8cf98490a1cbe08dafb512d39f2ceb449db.
+- The new SMC ABI helper adds host tests and AArch64 compile coverage; it has not been run on the phone.
 - A full EDK2 platform build, WDK driver build, live UFS enumeration and physical-device boot test have NOT been performed.
 
 ## Remaining blockers
 
-1. Identify exact matching Android 16 6.12.81 vendor-kernel source and secure-firmware behavior; public OBLUE 5.10 sources are reference only.
-2. Prove UFS0 MTCMOS/RTFF, clock mux/gates, reset and PMIC regulator sequencing.
+1. Obtain the exact matching Android 16 6.12.81 vendor-kernel source and secure-firmware behavior.
+2. Prove UFS0 RTFF MTCMOS, clock mux/gates, reset and PMIC regulator sequencing.
 3. Prove runtime SMMU/bus DMA translation, stream/security configuration and cache coherency; implement a real Map/Unmap backend only from that evidence.
-4. Integrate the UFS driver with the real EDK2 platform/ACPI resource tables and verify interrupt routing.
-5. Run the read-only UFS probe on hardware, then implement read-only device/descriptor enumeration and Block I/O.
-6. Adapt/test the MT6895 Windows Storport miniport against the actual Tank 3 Pro ACPI resources and live UFS LUN geometry.
+4. Integrate the UFS driver with real EDK2 platform/ACPI resource tables and verify interrupt routing.
+5. Run only the PCD-gated read-only probes on hardware, then implement read-only UFS descriptor enumeration and Block I/O.
+6. Adapt/test the MT6895 Windows Storport miniport against actual Tank 3 Pro ACPI resources and live UFS LUN geometry.
 
 No TANK_3 UEFI image or Windows storage driver has been built or hardware-tested yet.

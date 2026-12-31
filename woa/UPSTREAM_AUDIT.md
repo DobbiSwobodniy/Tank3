@@ -2,53 +2,62 @@
 
 ## User source baseline
 
-The recovered `Tank3ProWoA_source_v1.13.zip` SHA-256 is `c4a934cdaabce1c9fa3b7eb2c6b25f9b380b23c00f7c2636de352b03645c40e1`. Its complete static audit/host-test/AArch64 compile script passed locally.
+Recovered `Tank3ProWoA_source_v1.13.zip`, SHA-256 `c4a934cdaabce1c9fa3b7eb2c6b25f9b380b23c00f7c2636de352b03645c40e1`. Its complete static audit/host-test/AArch64 compile script passed locally.
 
 ## MediaTek-WOA upstream
 
 - Mu-MediaTek: 1e5dde07dc7a011dc3f4e35e9819f187b165c3d1
 - MediaTek-WOA-Drivers: 63eda3ae12957cd1ef4f3242bb6bd9ee18ff3682
 
-The MT6895 UEFI reference includes MtkUfsDxe, MtkUfsPassThruDxe and MtkUfsDiagDxe. The reference driver assumes the bootloader has already initialized PHY, clocks and UniPro; it uses MediaTek SiP reset/reference-clock calls and identity-DMA assumptions. Do not copy its board-specific sequence or identity-DMA behavior into Tank 3 Pro without matching firmware evidence.
+The MT6895 UEFI reference includes MtkUfsDxe, MtkUfsPassThruDxe and MtkUfsDiagDxe. It assumes bootloader-initialized PHY/clocks/UniPro and uses board-specific SiP and identity-DMA assumptions. Do not copy its board sequence into Tank 3 Pro without matching firmware evidence.
 
 ## OBLUE Tank 3 family source
 
-- Kernel repo: 8849-TANK3-Development/android_kernel_oblue_mt6895
-- lineage-20 commit: 7c10c226b39e45b7fb1d81e9552037caaa999e99 (Linux 5.10.198)
-- Common device tree commit: 13d7d1a3229e9bfb47fe7814b7254b2eca91233a
-- Tank 3 product config commit: 0313d5ce19e4bf2ba71e00aac2827928547bbd71
+Public OBLUE Tank 3 family source is Linux 5.10.x. It corroborates UFSHCI 0x112B0000 + 0x2300, SPI 137 / GSIV 169, ten clock dependencies, UFS0_SHUTDOWN, VEMC/VUFS12/VUFS18 supplies and unipro_rst/crypto_rst/hci_rst. It is not the exact installed Android 16 kernel.
 
-The public Tank 3 family DTS corroborates UFSHCI 0x112B0000 + 0x2300, SPI 137 / GSIV 169, ten clock dependencies, UFS0_SHUTDOWN, VEMC/VUFS12/VUFS18 supplies and unipro_rst/crypto_rst/hci_rst. Newer public branches were checked; the kernel sources remain 5.10.x, not the current 6.12.81 Android 16 build. This is a hardware-family reference only.
+## Android 16 stock vendor_boot module audit
 
-## Android 16 DTB audit
+The supplied stock vendor_boot contains 214 modules, including ufs-mediatek-mod.ko, ufs-mediatek-dbg.ko, phy-mtk-ufs.ko, clk-mt6895.ko, mtk-scpsys-mt6895.ko and mtk_iommu.ko. The UFS module imports secure-monitor, reset, clock, regulator, PHY and SCSI-DMA interfaces.
 
-- UFS node: /soc/ufshci@112b0000, compatible mediatek,mt8183-ufshci.
-- AO syscon: 0x112B8000; PDN syscon: 0x112BC000.
-- Clock names: phy_tx_sym, phy_rx_sym0, phy_rx_sym1, unipro_sys, unipro_sap, phy_sap, ufs_ck, ufs_fde_ck, ufs_fde, ufs.
-- Resets: unipro_rst, crypto_rst, hci_rst.
-- Supplies: vemc, mt6363_vufs12, mt6363_vufs18. DTB regulator constraints are not runtime voltage setpoints.
+The UFS module vermagic is 6.12.81-android16-6-gca5766f3795d-4k; the boot kernel release is 6.12.81-android16-6-g9d97702e6839-ab15827451-4k. These build IDs differ. Treat the vendor module binary as reference evidence only; do not load it as a matched module set or claim exact source correspondence.
+
+The Android 16 DTB UFS node:
+- /soc/ufshci@112b0000, compatible mediatek,mt8183-ufshci.
+- MMIO 0x112B0000 + 0x2300; SPI 137 / expected GSIV 169.
+- No id, phys, iommus or dma-coherent property.
+- host_id therefore defaults to 0 in the public MTK Linux variant driver.
 - Flags: mediatek,ufs-rtff-mtcmos, mediatek,ufs-disable-mcq, mediatek,ufs-qos.
-- /soc/dma-ranges identity aperture [0,64 GiB), no UFS iommus or dma-coherent property. This does not prove runtime DMA translation or cache coherency.
+- Resets: unipro_rst, crypto_rst, hci_rst.
+- Clocks: phy_tx_sym, phy_rx_sym0, phy_rx_sym1, unipro_sys, unipro_sap, phy_sap, ufs_ck, ufs_fde_ck, ufs_fde, ufs.
+- Supplies: vcc, vccq, vccq2.
+- /soc/dma-ranges is identity over 64 GiB. This is not proof of runtime DMA reachability or cache coherency.
 
-## Local driver architecture from v1.13
+The separate phy-mtk-ufs module exists, but the UFS node has no phys property. The public 6.12 MTK driver permits an unbound M-PHY when lookup returns -ENODEV; do not assume this PHY driver is attached.
 
-- MtkUfsDma.c builds UCD/UTRD/PRDT and performs cache synchronization.
-- MtkUfsDmaAlloc.c allocates pages below the 64-GiB aperture but deliberately leaves DeviceAddressValid FALSE.
-- MtkUfsDmaMap.c requires explicit platform Map/Unmap callbacks. There is no MT6895 mapper.
-- MtkUfsDxeEntryPoint returns EFI_UNSUPPORTED and claims no controller.
-- UfsExecScsi returns EFI_UNSUPPORTED; no doorbell or SCSI request is issued.
-- Probe PCDs default to zero; PDN and UIC access are gated; AO clock writes are disabled.
+## 6.12 MediaTek UFS SiP reference ABI
 
-The prior experimental identity mapper was removed because converting an EFI physical/CPU pointer directly to a device address is not proof of DMA reachability and contradicts the v1.13 design contract.
+Reference source: oppo-source/android_kernel_modules_and_devicetree_oppo_mt6993, branch oppo/mt6993_b_16.0.0_find_x9, commit 4d505a4292dab3176a45fec66dc85debc362e24c. This is an MT6993 platform and is used only to cross-check the shared MediaTek 6.12 UFS ABI; byte-identical correspondence with the Tank 3 module is unproven.
 
-## Fix applied
+The source header defines MTK_SIP_UFS_CONTROL = MTK_SIP_SMC_CMD(0x276), AArch64 SMC64 function ID 0xC2000276. Arguments: x0 FID, x1 command, x2 v1, x3 v2, x4 host_id, x5/x6/x7 v3/v4/v5.
 
-UfsConfigureUtrl previously programmed UTRLBA/UTRLBAU from Utrl.Base. It now requires Utrl.Mapped and Utrl.DeviceAddressValid, checks DeviceAddress alignment/address width, and writes Utrl.DeviceAddress. This prevents a future queue start from silently using an unverified EFI physical address.
+Commands: bit 1 device reset, bit 2 crypto, bit 3 refclk notification, bit 8 M-PHY control, bit 9 RTFF MTCMOS control.
+
+Linux init reads DT id (defaults to host 0); if mediatek,ufs-rtff-mtcmos is present, it calls MTCMOS off then on. Refclk notification wraps the UFSHCI REFCLK_REQUEST/RELEASE handshake at 0x144. HCE enable resets HCI/crypto/UniPro, waits 100–110 us, deasserts in reverse order, and sets XOUFS_CTRL bit 7 at 0x140. These operations are not enabled in UEFI.
+
+## Local EDK2 implementation
+
+- MtkUfsDma.c builds UCD/UTRD/PRDT and cache synchronization.
+- MtkUfsDmaAlloc.c allocates pages below the DTB aperture but leaves DeviceAddressValid FALSE.
+- MtkUfsDmaMap.c requires explicit platform Map/Unmap callbacks; no MT6895 mapper exists.
+- UfsConfigureUtrl requires Mapped and DeviceAddressValid, and writes DeviceAddress, not EFI physical Base.
+- MtkUfsDxeEntryPoint remains inert; UfsExecScsi returns EFI_UNSUPPORTED.
+- MtkUfsSipLib builds the SMC register argument block and has PCD-gated wrappers. PcdMtkUfsAllowSipCalls is FALSE; the DXE entry only validates argument layout and never executes SMC.
+- UFSHCI MMIO PCDs are zero; AO writes, PDN reads, UIC and SMC are disabled.
 
 ## Next steps
 
-1. Recover matching 6.12.81 vendor kernel source, LK/secure-firmware behavior, and exact platform resource sequence.
-2. Establish UFS0 power-domain/RTFF, clocks, resets, PHY and PMIC order.
-3. Prove DMA/IOMMU/SMMU mapping and cache coherency before implementing Map/Unmap.
-4. Build a full EDK2 platform and run only the PCD-gated read-only probes.
-5. Add UFS device descriptor/Query and SCSI read-only path only after the hardware and DMA prerequisites are satisfied.
+1. Recover exact matching Android 16 6.12.81 vendor-kernel source and secure-firmware behavior.
+2. Prove UFS0 RTFF MTCMOS, clock mux/gates, reset and PMIC sequencing.
+3. Prove runtime DMA/SMMU mapping and cache coherency before implementing Map/Unmap.
+4. Build the full EDK2 platform and run only PCD-gated read-only probes.
+5. Implement read-only UFS device descriptor/Query and SCSI path only after the hardware and DMA prerequisites are met.

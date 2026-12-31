@@ -2,25 +2,19 @@
   DEC_SPECIFICATION              = 0x0001001B
   PACKAGE_NAME                   = Tank3ProPkg
   PACKAGE_GUID                   = 4D6E4A1A-7B7D-4F67-9D52-4B6D7C3A6895
-  PACKAGE_VERSION                = 1.0
-
+  PACKAGE_VERSION                = 1.1
 [Includes]
   Include
-
 [Guids]
   gTank3ProPkgTokenSpaceGuid = { 0x7d1e5c95, 0x6895, 0x4a16, { 0x9a, 0x21, 0x54, 0x33, 0x50, 0x52, 0x4f, 0x31 } }
-
+[LibraryClasses]
+  MtkUfsSipLib|Include/MtkUfsSip.h
 [PcdsFixedAtBuild]
-  # Deliberately zero until verified from the exact Android 16 DTB.
   gTank3ProPkgTokenSpaceGuid.PcdMtkUfsHcBase|0x0|UINT64|0x00000001
   gTank3ProPkgTokenSpaceGuid.PcdMtkUfsHcSize|0x0|UINT32|0x00000002
-  # AO syscon base from Android 16 DTB; driver remains read-only by default.
   gTank3ProPkgTokenSpaceGuid.PcdMtkUfsAoCfgBase|0x0|UINT64|0x00000003
   gTank3ProPkgTokenSpaceGuid.PcdMtkUfsEnableAoClocks|FALSE|BOOLEAN|0x00000004
-
-  # PDN syscon from Android 16 DTB. Reads are blocked unless UFS0 ON is
-  # explicitly guaranteed by the platform integrator.
   gTank3ProPkgTokenSpaceGuid.PcdMtkUfsPdnCfgBase|0x112BC000|UINT64|0x00000005
   gTank3ProPkgTokenSpaceGuid.PcdMtkUfs0PowerDomainOn|FALSE|BOOLEAN|0x00000006
-  # UIC command transport is compiled but remains disabled on reference builds.
   gTank3ProPkgTokenSpaceGuid.PcdMtkUfsAllowUicCommands|FALSE|BOOLEAN|0x00000007
+  gTank3ProPkgTokenSpaceGuid.PcdMtkUfsAllowSipCalls|FALSE|BOOLEAN|0x00000008

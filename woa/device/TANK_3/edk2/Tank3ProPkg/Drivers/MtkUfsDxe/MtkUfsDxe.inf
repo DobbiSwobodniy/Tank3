@@ -3,7 +3,7 @@
   BASE_NAME                      = MtkUfsDxe
   FILE_GUID                      = 9E7A8F31-6E20-4D9A-8A63-5D2C7C4F1102
   MODULE_TYPE                    = UEFI_DRIVER
-  VERSION_STRING                 = 0.5
+  VERSION_STRING                 = 0.6
   ENTRY_POINT                    = MtkUfsDxeEntryPoint
 [Sources]
   MtkUfsDxe.c
@@ -17,6 +17,7 @@
 [Packages]
   MdePkg/MdePkg.dec
   ArmPkg/ArmPkg.dec
+  Tank3ProPkg/Tank3ProPkg.dec
 [LibraryClasses]
   UefiDriverEntryPoint
   UefiBootServicesTableLib
@@ -28,3 +29,4 @@
   DebugLib
   TimerLib
   CacheMaintenanceLib
+  MtkUfsSipLib

@@ -1,0 +1,35 @@
+{
+  "source": "Новая папка.zip / vendor_boot.img PLATFORM fragment",
+  "vendor_boot_size": 67108864,
+  "vendor_boot_sha256": "06c996cdb12d48f109d293489b7398cea441af35a2f191203c8d41a79a295f1c",
+  "boot_kernel_release": "6.12.81-android16-6-g9d97702e6839-ab15827451-4k",
+  "module_vermagic": "6.12.81-android16-6-gca5766f3795d-4k SMP preempt mod_unload modversions aarch64",
+  "module_kernel_build_id_matches_boot": false,
+  "platform_modules_total": 214,
+  "modules": [
+    {"name":"ufs-mediatek-mod.ko","sha256":"b7ba8d32ff3aa2559d76cbdac9c87828a761ae097004a6482bb5da79831eb3dd","depends":["ufs-mediatek-dbg","irq-dbg","blocktag","rpmb"],"imports":["__arm_smccc_smc","reset_control_assert","reset_control_deassert","clk_prepare","clk_enable","clk_set_parent","regulator_enable","regulator_disable","phy_power_on","phy_power_off","scsi_dma_unmap"]},
+    {"name":"ufs-mediatek-dbg.ko","sha256":"0efed6a068f2fcebe2fa5f0abb52a949fb8aee964161c8ee3a4223c81cf43d5f","depends":["aee_aed","irq-dbg","mrdump"]},
+    {"name":"phy-mtk-ufs.ko","sha256":"4ac2ac94d1676170bbd7d8afc1fa00ca84f4415e53c6db15950dae977cc9e16c","of_alias":"mediatek,mt8183-ufsphy","depends":[]},
+    {"name":"clk-mt6895.ko","sha256":"8fa54e94f2795878975bc84c12b45ca9d03930bebcf3896e2c118f256e11011c","depends":["clk-common"]},
+    {"name":"mtk-scpsys-mt6895.ko","sha256":"61d07fdff1cb0e88043ac0444298a776feda03e8cc6d68f755bffdb49602cbae","depends":["mtk-scpsys"]},
+    {"name":"mtk_iommu.ko","sha256":"f3c6d3d29c7561365afd2591a940a8909a75b767d2f1f4bb49d04f4cc4c58a8d","depends":["iommu_secure","mtk_iommu_util","mtk-smi-dbg","iommu_debug"]},
+    {"name":"mtk_iommu_util.ko","sha256":"d04bb321787a52531914d5c3772b5c139b6be3c4d1f623cc2e9d4238916b53d3","depends":[]}
+  ],
+  "dtb_ufs_node": {
+    "path":"/soc/ufshci@112b0000",
+    "compatible":"mediatek,mt8183-ufshci",
+    "base":"0x112b0000",
+    "size":"0x2300",
+    "host_id_property_present":false,
+    "linux_host_id_default":0,
+    "phys_property_present":false,
+    "iommus_property_present":false,
+    "dma_coherent_property_present":false,
+    "dma_ranges_inherited":"identity [0,0x1000000000)"
+  },
+  "ufs_flags":["mediatek,ufs-rtff-mtcmos","mediatek,ufs-disable-mcq","mediatek,ufs-qos"],
+  "reset_names":["unipro_rst","crypto_rst","hci_rst"],
+  "clock_names":["phy_tx_sym","phy_rx_sym0","phy_rx_sym1","unipro_sys","unipro_sap","phy_sap","ufs_ck","ufs_fde_ck","ufs_fde","ufs"],
+  "supplies":["vcc","vccq","vccq2"],
+  "analysis_scope":"Read-only module metadata, ELF symbol names, strings and DTB property audit. The module vermagic does not match the boot.img kernel build ID. Do not load these modules into the current kernel or treat them as a verified runtime pair."
+}

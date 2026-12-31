@@ -16,5 +16,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Run source and DMA checks
+      - name: Run source and DMA/SMC checks
         run: sh tools/run_all_checks.sh
