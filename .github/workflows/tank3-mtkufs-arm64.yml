@@ -1,0 +1,40 @@
+name: Tank3 MT6895 Storport ARM64 compile check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [Tank3ProWoA]
+    paths:
+      - 'WoA/Windows/MediaTekWOA/**'
+      - '.github/workflows/tank3-mtkufs-arm64.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  compile-arm64-object:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install LLVM
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang llvm
+      - name: Compile ARM64 COFF object
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p out
+          clang --target=aarch64-pc-windows-msvc \
+            -fms-extensions -fms-compatibility \
+            -Wno-microsoft -Wno-ignored-attributes \
+            -c WoA/Windows/MediaTekWOA/mtkufs_tank3.c \
+            -o out/mtkufs_tank3.obj
+          llvm-readobj --file-headers out/mtkufs_tank3.obj
+      - name: Upload ARM64 COFF object (compile-check only)
+        uses: actions/upload-artifact@v4
+        with:
+          name: tank3-mtkufs-arm64-object-compile-check
+          path: out/mtkufs_tank3.obj
+          if-no-files-found: error
