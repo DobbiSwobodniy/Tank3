@@ -13,7 +13,7 @@ Upstream references pinned as Git submodules:
 
 The binary match is documented in woa/device/TANK_3/docs/ANDROID16_PREBUILT_MATCH.md. The stock Android 16 UFS module/DTB audit is in woa/device/TANK_3/docs/UFS_ANDROID16_KERNEL_DRIVER_AUDIT_RU.md. The pinned Windows Storport reference is audited in woa/device/TANK_3/windows/MTKUFS_MINIPORT_AUDIT_RU.md; a non-production ACPI resource template is in woa/device/TANK_3/acpi/SSDT-UFS0.asl.template.
 
-MtkUfsSipLib models the MTK SMC ABI, but PcdMtkUfsAllowSipCalls=FALSE; the DXE entry point only validates argument packing and never issues SMC.
+MtkUfsSipLib models the Android 16 MT6895 SMC64 ABI, including command/result registers. PcdMtkUfsAllowSipCalls=FALSE; no secure call is issued. See woa/device/TANK_3/docs/UFS_SIP_ABI_ANDROID16_RU.md.
 
 The UFS Query READ_DESC builder/response validator and Device/Unit/Geometry descriptor parser are present with synthetic tests; they are not yet connected to hardware submission.
 

@@ -44,11 +44,11 @@ The separate phy-mtk-ufs module exists, but the UFS node has no phys property. T
 
 Reference source: oppo-source/android_kernel_modules_and_devicetree_oppo_mt6993, branch oppo/mt6993_b_16.0.0_find_x9, commit 4d505a4292dab3176a45fec66dc85debc362e24c. This is an MT6993 platform and is used only to cross-check the shared MediaTek 6.12 UFS ABI; byte-identical correspondence with the Tank 3 module is unproven.
 
-The source header defines MTK_SIP_UFS_CONTROL = MTK_SIP_SMC_CMD(0x276), AArch64 SMC64 function ID 0xC2000276. Arguments: x0 FID, x1 command, x2 v1, x3 v2, x4 host_id, x5/x6/x7 v3/v4/v5.
+The source header defines MTK_SIP_UFS_CONTROL = MTK_SIP_SMC_CMD(0x276), AArch64 SMC64 function ID 0xC2000276. Arguments: x0 FID, x1 command, x2 v1, x3 v2, x4 host_id, x5/x6/x7 v3/v4/v5; a0 is status and GET_VCC_NUM returns the selection in a1.
 
-Commands: bit 1 device reset, bit 2 crypto, bit 3 refclk notification, bit 8 M-PHY control, bit 9 RTFF MTCMOS control.
+Full command bits: bit 0 VA09 power, bit 1 device reset, bit 2 crypto, bit 3 refclk notification, bit 5 SRAM power, bit 6 get VCC number, bit 7 device power, bit 8 M-PHY backup/restore, bit 9 RTFF MTCMOS, bit 10 RPMB key.
 
-Linux init reads DT id (defaults to host 0); if mediatek,ufs-rtff-mtcmos is present, it calls MTCMOS off then on. Refclk notification wraps the UFSHCI REFCLK_REQUEST/RELEASE handshake at 0x144. HCE enable resets HCI/crypto/UniPro, waits 100–110 us, deasserts in reverse order, and sets XOUFS_CTRL bit 7 at 0x140. These operations are not enabled in UEFI.
+The exact stock UFS module disassembly confirms that ufs_mtk_init calls MTCMOS OFF/restore (0x200, v1=0) then ON (0x200, v1=1) when mediatek,ufs-rtff-mtcmos is present. HCE enable calls M-PHY restore (0x100) and crypto enable (0x04) when those features are present. Device reset uses 0x02 low then high. Refclk notification uses 0x08 PRE_CHANGE/POST_CHANGE around the REFCLK_REQUEST/RELEASE handshake at 0x144. Runtime VSX low-power uses DEVICE_PWR_CTRL 0x80 with UFS spec version; suspend/resume uses SRAM_PWR_CTRL 0x20. Tank 3 Pro has no phys property and the driver tolerates an unbound M-PHY, so M-PHY/VA09 paths are expected to be skipped. The vcc-by-num property is absent, so GET_VCC_NUM is expected to be skipped. Full mapping and conditions are documented in woa/device/TANK_3/docs/UFS_SIP_ABI_ANDROID16_RU.md. All calls remain disabled in UEFI.
 
 ## Windows Storport miniport reference
 

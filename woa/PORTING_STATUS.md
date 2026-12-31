@@ -31,7 +31,7 @@ The Android 16 DTB UFS node has no id/phys/iommus/dma-coherent properties. The M
 5. UFS Query READ_DESC builder/response validator: builds 32-byte Query UPIU and parses returned descriptor data from the UCD response area. It is not connected to UTRL submission; no hardware Query has been issued.
 6. UFS DXE: MMIO range checks, bounded UIC/UTRL helper code; entry point remains inert and returns EFI_UNSUPPORTED.
 7. Diagnostics: UFSHCI probe, AO clock readback, PDN readback (blocked unless UFS0 ON is explicitly guaranteed), topology audit and UIC transport (disabled by PCD).
-8. MtkUfsSipLib models the MTK UFS SMC64 argument layout and MTCMOS/refclk/device-reset/crypto/M-PHY commands. All actual calls are blocked by PcdMtkUfsAllowSipCalls=FALSE.
+8. MtkUfsSipLib models the Android 16 MT6895 SMC64 ABI: VA09, device reset, crypto, refclk, SRAM power, VCC selection, device power, M-PHY, RTFF MTCMOS and RPMB key. It captures return registers; GET_VCC_NUM returns a1. All actual calls are blocked by PcdMtkUfsAllowSipCalls=FALSE. Exact init/runtime sequence is documented in UFS_SIP_ABI_ANDROID16_RU.md.
 
 ## Windows Storport miniport audit
 
