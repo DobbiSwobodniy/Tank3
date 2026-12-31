@@ -1,0 +1,68 @@
+name: Tank3ProWoA UFS probe build
+
+on:
+  push:
+    branches: [Tank3ProWoA]
+    paths:
+      - 'WoA/Drivers/MtkUfsProbeDxe/**'
+      - 'WoA/EDK2/**'
+      - '.github/workflows/tank3-ufs-probe.yml'
+  pull_request:
+    paths:
+      - 'WoA/Drivers/MtkUfsProbeDxe/**'
+      - 'WoA/EDK2/**'
+      - '.github/workflows/tank3-ufs-probe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-aarch64:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Tank3ProWoA
+        uses: actions/checkout@v4
+        with:
+          path: project
+
+      - name: Checkout EDK2
+        uses: actions/checkout@v4
+        with:
+          repository: tianocore/edk2
+          path: edk2
+          submodules: recursive
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential uuid-dev iasl nasm python3 python3-pip gcc-aarch64-linux-gnu
+
+      - name: Build EDK2 BaseTools
+        working-directory: edk2
+        run: |
+          make -C BaseTools
+
+      - name: Stage Tank3 UFS package
+        run: |
+          mkdir -p edk2/WoA/Drivers
+          cp -a project/WoA/Drivers/MtkUfsProbeDxe edk2/WoA/Drivers/
+          mkdir -p edk2/WoA/EDK2
+          cp project/WoA/EDK2/Tank3UfsProbePkg.dsc edk2/WoA/EDK2/
+
+      - name: Build AARCH64 DXE driver
+        working-directory: edk2
+        shell: bash
+        run: |
+          set -euo pipefail
+          source edksetup.sh
+          export GCC5_AARCH64_PREFIX=aarch64-linux-gnu-
+          build -a AARCH64 -t GCC5 -b DEBUG -p WoA/EDK2/Tank3UfsProbePkg.dsc
+
+      - name: Upload EFI driver
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tank3ProWoA-UFS-Probe-AARCH64
+          path: edk2/Build/Tank3UfsProbePkg/DEBUG_GCC5/AARCH64/MtkUfsProbeDxe.efi
+          if-no-files-found: error
+          retention-days: 30
