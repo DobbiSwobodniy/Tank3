@@ -22,11 +22,11 @@ Tank 3 Pro DTB independently confirms UFSHCI base/size and GIC SPI 137 / GSIV 16
 
 ## First local implementation
 
-woa/device/TANK_3/edk2/Tank3ProPkg/Drivers/MtkUfsDmaIdentityBackend adds an optional identity mapper with a default-disabled PCD. It is not an SMMU implementation. DTB identity dma-ranges is used only as a bounds check; runtime translation must be proven separately. Host tests and an AArch64 object compile passed.
+The Tank 3 Pro identity-DMA backend is an EDK2 library class whose UFS_DMA_MAPPING_OPS interface matches the v1.13 project mapper. It remains default-disabled and is not an SMMU implementation. DTB identity dma-ranges is used only as a bounds check; runtime translation must be proven separately. Host tests and an AArch64 object compile passed. The library is not yet mapped into the platform DSC or called by MtkUfsDxe.
 
 ## Next tasks
 
-1. Integrate the backend with the v1.13 mapper without enabling it.
+1. Map MtkUfsDmaIdentityBackendLib in the platform DSC and connect UfsDmaGetIdentityMappingOps() to the v1.13 mapper without enabling the PCD.
 2. Recover exact matching Android 16 vendor kernel source for UFS/PHY/SCPSYS/clock/reset.
 3. Determine whether LK leaves UFS PHY/link initialized at DXE entry and whether SiP reset/reference-clock calls are valid on TANK_3.
 4. Validate UFS0 MTCMOS/RTFF, clock mux/gates, reset and PMIC sequencing.

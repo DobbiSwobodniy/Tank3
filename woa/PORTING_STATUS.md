@@ -23,16 +23,16 @@ Latest user-provided baseline: Tank3ProWoA_source_v1.13.zip, SHA-256 c4a934cdaab
 
 ## Current development increment
 
-A guarded identity-DMA backend is under woa/device/TANK_3/edk2/Tank3ProPkg/Drivers/MtkUfsDmaIdentityBackend. It refuses mapping unless PcdMtkUfsIdentityDmaVerified=TRUE, checks page alignment and the full 64-GiB aperture, and tracks map/unmap tokens. The PCD default is FALSE. Host tests and an AArch64 object compile passed.
+A guarded identity-DMA backend is packaged as EDK2 library class MtkUfsDmaIdentityBackendLib under woa/device/TANK_3/edk2/Tank3ProPkg/Drivers/MtkUfsDmaIdentityBackend. Its UFS_DMA_MAPPING_OPS type and callback signature match the v1.13 mapper. It refuses mapping unless PcdMtkUfsIdentityDmaVerified=TRUE, checks page alignment and the full 64-GiB aperture, and tracks map/unmap tokens. The PCD default is FALSE.
 
-The backend is not yet integrated into the UFS controller entry point and is not enabled for hardware. It is not an SMMU driver.
+Host tests and an AArch64 object compile passed. The library is not yet mapped into the platform DSC or linked into MtkUfsDxe; it is not enabled for hardware and is not an SMMU driver.
 
 ## Remaining blockers
 
 1. Recover matching Android 16 vendor-kernel source for UFS, PHY, clocks, resets and SCPSYS.
 2. Prove UFS0 MTCMOS/RTFF and PMIC regulator sequence.
 3. Prove runtime SMMU/bus DMA translation and cache coherency before enabling identity mapping.
-4. Integrate the backend with the v1.13 DMA mapping contract and UFS descriptor path; keep UTRL doorbell disabled until then.
+4. Map the new library into the platform DSC and connect it to the v1.13 UFS DMA mapper; keep UTRL doorbell disabled until then.
 5. Build the complete EDK2 platform, validate ACPI/MADT and run read-only UFS enumeration.
 6. Port/test the MT6895 Storport miniport against actual Tank 3 Pro resources and live LUN layout.
 

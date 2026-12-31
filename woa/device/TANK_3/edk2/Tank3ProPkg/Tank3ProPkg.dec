@@ -7,6 +7,9 @@
 [Guids]
   gTank3ProPkgTokenSpaceGuid = { 0x7d1e5c95, 0x6895, 0x4a16, { 0x9a, 0x21, 0x54, 0x33, 0x50, 0x52, 0x4f, 0x31 } }
 
+[LibraryClasses]
+  MtkUfsDmaIdentityBackendLib|Drivers/MtkUfsDmaIdentityBackend/MtkUfsDmaIdentityBackend.h
+
 [PcdsFixedAtBuild]
   # Must remain FALSE until runtime SMMU/bus-address identity is proven.
   gTank3ProPkgTokenSpaceGuid.PcdMtkUfsIdentityDmaVerified|FALSE|BOOLEAN|0x00000008
