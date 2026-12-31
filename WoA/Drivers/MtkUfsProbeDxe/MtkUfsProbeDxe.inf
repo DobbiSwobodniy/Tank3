@@ -23,7 +23,6 @@
 [LibraryClasses]
   DebugLib
   DxeServicesTableLib
-  IoLib
   UefiDriverEntryPoint
 
 [Depex]
