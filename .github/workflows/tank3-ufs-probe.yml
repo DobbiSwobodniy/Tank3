@@ -74,10 +74,12 @@ jobs:
           set -euo pipefail
           iasl -tc -p "$RUNNER_TEMP/Tank3Ufs" project/WoA/EDK2/Acpi/Tank3Ufs.asl
 
-      - name: Initialize BaseTools Brotli submodule only
+      - name: Initialize required EDK2 submodules
         working-directory: edk2
         run: |
-          git submodule update --init BaseTools/Source/C/BrotliCompress/brotli
+          git submodule update --init \
+            BaseTools/Source/C/BrotliCompress/brotli \
+            MdePkg/Library/MipiSysTLib/mipisyst
 
       - name: Build EDK2 BaseTools
         working-directory: edk2
