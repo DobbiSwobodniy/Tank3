@@ -25,6 +25,9 @@
 #define TANK3_UFS_REQUIRE_ACPI_MMIO_RESOURCE  1
 #define TANK3_UFS_ALLOW_HARDCODED_MMIO        0
 
+/* Android 16 DTB sets mediatek,ufs-disable-mcq: use legacy UTP lists only. */
+#define TANK3_UFS_ENABLE_MCQ                   0
+
 /* Until UEFI ownership and SMMU/DMA translation are verified, fail closed. */
 #define TANK3_UFS_ENABLE_DMA                   0
 #define TANK3_UFS_ENABLE_TRANSFER_DOORBELL     0
