@@ -1,9 +1,11 @@
 /** @file
   Read-only UFSHCI discovery probe for Unihertz Tank 3 Pro (MT6895).
 
-  This is deliberately a diagnostic first stage. It does not change clocks,
-  reset lines, power domains, HCE, link state, or DMA state. It only reads
-  registers after the platform GCD database confirms the MMIO window.
+  IMPORTANT: MT6895 requires the UFS AO/PDN clocks and UFS0 power domain to be
+  active before touching UFSHCI MMIO. The PDN gate registers are inaccessible
+  while UFS0 is powered off, and a gated ufs_sel/UFSHCI clock can hang the bus.
+  Therefore raw HCI reads are disabled by default. Do not enable them until a
+  board-specific power/clock provider has positively established the sequence.
 
   Copyright (c) 2026 Tank3ProWoA contributors.
   SPDX-License-Identifier: BSD-2-Clause-Patent
@@ -13,19 +15,17 @@
 
 #include <Library/DebugLib.h>
 #include <Library/DxeServicesTableLib.h>
-#include <Library/IoLib.h>
 #include <Library/UefiDriverEntryPoint.h>
 
 #define TANK3_UFS_HCI_BASE       0x112B0000ULL
 #define TANK3_UFS_HCI_LENGTH     0x2300ULL
 
-#define UFS_REG_CAP              0x0000
-#define UFS_REG_VER              0x0008
-#define UFS_REG_HCS              0x0030
-#define UFS_REG_HCE              0x0034
-
-// MediaTek vendor extension documented by the upstream MTK UFS host driver.
-#define UFS_REG_MTK_IP_VERSION   0x2240
+//
+// Keep this zero in generic builds. It may only be changed by the board
+// integration after UFS0 power-domain and MT6895 AO/PDN clock sequencing has
+// been implemented and verified on hardware.
+//
+#define TANK3_UFS_HCI_MMIO_PREINITIALIZED  0
 
 STATIC
 EFI_STATUS
@@ -34,10 +34,10 @@ CheckMmioWindow (
   IN UINT64  Length
   )
 {
-  EFI_STATUS                  Status;
+  EFI_STATUS                       Status;
   EFI_GCD_MEMORY_SPACE_DESCRIPTOR  Descriptor;
-  UINT64                      End;
-  UINT64                      DescriptorEnd;
+  UINT64                           End;
+  UINT64                           DescriptorEnd;
 
   if ((Length == 0) || (Base > MAX_UINT64 - Length)) {
     return EFI_INVALID_PARAMETER;
@@ -51,7 +51,7 @@ CheckMmioWindow (
   }
 
   if (Descriptor.GcdMemoryType != EfiGcdMemoryTypeMemoryMappedIo) {
-    DEBUG ((DEBUG_ERROR, "Tank3UFS: UFS range is not classified as MMIO (type=%u)\n",
+    DEBUG ((DEBUG_ERROR, "Tank3UFS: candidate range is not classified as MMIO (type=%u)\n",
       Descriptor.GcdMemoryType));
     return EFI_UNSUPPORTED;
   }
@@ -63,7 +63,7 @@ CheckMmioWindow (
 
   DescriptorEnd = Descriptor.BaseAddress + Descriptor.Length;
   if (DescriptorEnd < End) {
-    DEBUG ((DEBUG_ERROR, "Tank3UFS: GCD MMIO descriptor does not cover the full UFS window\n"));
+    DEBUG ((DEBUG_ERROR, "Tank3UFS: GCD descriptor does not cover the full UFSHCI window\n"));
     return EFI_UNSUPPORTED;
   }
 
@@ -78,45 +78,31 @@ MtkUfsProbeEntryPoint (
   )
 {
   EFI_STATUS  Status;
-  UINT32      Cap;
-  UINT32      Version;
-  UINT32      HostControllerStatus;
-  UINT32      HostControllerEnable;
-  UINT32      MtkIpVersion;
 
   (VOID)ImageHandle;
   (VOID)SystemTable;
 
-  DEBUG ((DEBUG_INFO, "Tank3UFS: MT6895 read-only UFS probe starting\n"));
-  DEBUG ((DEBUG_INFO, "Tank3UFS: candidate MMIO base=0x%Lx length=0x%Lx\n",
+  DEBUG ((DEBUG_INFO, "Tank3UFS: MT6895 platform probe starting\n"));
+  DEBUG ((DEBUG_INFO, "Tank3UFS: candidate UFSHCI MMIO base=0x%Lx length=0x%Lx\n",
     TANK3_UFS_HCI_BASE, TANK3_UFS_HCI_LENGTH));
 
   Status = CheckMmioWindow (TANK3_UFS_HCI_BASE, TANK3_UFS_HCI_LENGTH);
   if (EFI_ERROR (Status)) {
-    DEBUG ((DEBUG_ERROR, "Tank3UFS: refusing MMIO access: %r\n", Status));
+    DEBUG ((DEBUG_ERROR, "Tank3UFS: GCD MMIO validation failed: %r\n", Status));
     return Status;
   }
 
-  Cap                    = MmioRead32 ((UINTN)(TANK3_UFS_HCI_BASE + UFS_REG_CAP));
-  Version                = MmioRead32 ((UINTN)(TANK3_UFS_HCI_BASE + UFS_REG_VER));
-  HostControllerStatus   = MmioRead32 ((UINTN)(TANK3_UFS_HCI_BASE + UFS_REG_HCS));
-  HostControllerEnable   = MmioRead32 ((UINTN)(TANK3_UFS_HCI_BASE + UFS_REG_HCE));
-  MtkIpVersion           = MmioRead32 ((UINTN)(TANK3_UFS_HCI_BASE + UFS_REG_MTK_IP_VERSION));
-
-  DEBUG ((DEBUG_INFO, "Tank3UFS: CAP=0x%08x VER=0x%08x HCS=0x%08x HCE=0x%08x MTK_IP_VER=0x%08x\n",
-    Cap, Version, HostControllerStatus, HostControllerEnable, MtkIpVersion));
-
-  if ((Cap == 0xFFFFFFFF) || (Version == 0xFFFFFFFF) ||
-      (HostControllerStatus == 0xFFFFFFFF) || (HostControllerEnable == 0xFFFFFFFF)) {
-    DEBUG ((DEBUG_ERROR, "Tank3UFS: all-ones HCI read; controller may be unpowered or address is wrong\n"));
-    return EFI_DEVICE_ERROR;
-  }
-
-  if ((Cap == 0) && (Version == 0) && (MtkIpVersion == 0)) {
-    DEBUG ((DEBUG_ERROR, "Tank3UFS: zeroed HCI window; refusing to infer a live controller\n"));
-    return EFI_DEVICE_ERROR;
-  }
-
-  DEBUG ((DEBUG_INFO, "Tank3UFS: probe complete; no hardware state was modified\n"));
-  return EFI_SUCCESS;
+#if TANK3_UFS_HCI_MMIO_PREINITIALIZED
+  //
+  // The actual HCI register read routine will be added only after the
+  // platform power/clock provider is present. This guard deliberately
+  // prevents a generic DXE module from probing a possibly clock-gated bus.
+  //
+  DEBUG ((DEBUG_ERROR, "Tank3UFS: unsafe build configuration: MMIO reads have no platform provider\n"));
+  return EFI_UNSUPPORTED;
+#else
+  DEBUG ((DEBUG_WARN, "Tank3UFS: HCI reads deferred; MT6895 UFS0 power domain and AO/PDN clocks are not yet owned by this DXE stack\n"));
+  DEBUG ((DEBUG_INFO, "Tank3UFS: no UFS hardware register was read or modified\n"));
+  return EFI_NOT_READY;
+#endif
 }
