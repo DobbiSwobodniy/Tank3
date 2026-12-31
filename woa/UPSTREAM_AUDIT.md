@@ -22,7 +22,7 @@ Tank 3 Pro DTB independently confirms UFSHCI base/size and GIC SPI 137 / GSIV 16
 
 ## First local implementation
 
-woa/device/TANK_3/edk2/Tank3ProPkg/Drivers/MtkUfsDmaIdentityBackend adds an optional identity mapper with a default-disabled PCD. It is not an SMMU implementation. DTB identity dma-ranges is used only as a bounds check; runtime translation must be proven separately. Host tests passed for disabled mode, alignment, range overflow, successful map and unmap.
+woa/device/TANK_3/edk2/Tank3ProPkg/Drivers/MtkUfsDmaIdentityBackend adds an optional identity mapper with a default-disabled PCD. It is not an SMMU implementation. DTB identity dma-ranges is used only as a bounds check; runtime translation must be proven separately. Host tests and an AArch64 object compile passed.
 
 ## Next tasks
 

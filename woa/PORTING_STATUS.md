@@ -19,11 +19,11 @@ Target: Unihertz Tank 3 Pro / TANK_3 / MT6895 (Dimensity 8200), Windows 11 ARM64
 
 ## Source baseline
 
-Latest user-provided baseline: Tank3ProWoA_source_v1.13.zip, SHA-256 c4a934cdaabce1c9fa3b7eb2c6b25f9b380b23c00f7c2636de352b03645c40e1. Its static audit suite, host tests and AArch64 object compilation passed in this session. This is not a complete EDK2 build or a phone test.
+Latest user-provided baseline: Tank3ProWoA_source_v1.13.zip, SHA-256 c4a934cdaabce1c9fa3b7eb2c6b25f9b380b23c00f7c2636de352b03645c40e1. Its full static audit suite, host tests and AArch64 object compilation passed in this session. This is not a complete EDK2 build or a phone test.
 
 ## Current development increment
 
-A guarded identity-DMA backend is under woa/device/TANK_3/edk2/Tank3ProPkg/Drivers/MtkUfsDmaIdentityBackend. It refuses mapping unless PcdMtkUfsIdentityDmaVerified=TRUE, checks page alignment and the full 64-GiB aperture, and tracks map/unmap tokens. The PCD default is FALSE. Host tests passed for disabled mode, range bounds, alignment and unmap token lifecycle.
+A guarded identity-DMA backend is under woa/device/TANK_3/edk2/Tank3ProPkg/Drivers/MtkUfsDmaIdentityBackend. It refuses mapping unless PcdMtkUfsIdentityDmaVerified=TRUE, checks page alignment and the full 64-GiB aperture, and tracks map/unmap tokens. The PCD default is FALSE. Host tests and an AArch64 object compile passed.
 
 The backend is not yet integrated into the UFS controller entry point and is not enabled for hardware. It is not an SMMU driver.
 

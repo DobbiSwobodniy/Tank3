@@ -16,5 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Run guarded DMA backend tests
+      - name: Run guarded DMA backend host tests
         run: bash woa/device/TANK_3/tests/run_identity_dma_backend.sh
+      - name: Compile AArch64 DXE object
+        run: bash woa/device/TANK_3/tests/cross_compile_identity_dma_backend.sh
