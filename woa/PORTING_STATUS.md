@@ -4,7 +4,7 @@ Target: Unihertz Tank 3 Pro / TANK_3 / MT6895 (Dimensity 8200), Windows 11 ARM64
 
 ## Source baseline recovered
 
-The exact user Library archive `Tank3ProWoA_source_v1.13.zip` was found and materialized. SHA-256 verified: `c4a934cdaabce1c9fa3b7eb2c6b25f9b380b23c00f7c2636de352b03645c40e1`. Its EDK2 package, UFS DMA/descriptor implementation, diagnostics and host tests are maintained directly in this repository.
+The exact user Library archive Tank3ProWoA_source_v1.13.zip was found and materialized. SHA-256 verified: c4a934cdaabce1c9fa3b7eb2c6b25f9b380b23c00f7c2636de352b03645c40e1. Its EDK2 package, UFS DMA/descriptor implementation, diagnostics and host tests are maintained directly in this repository.
 
 ## Repository integration
 
@@ -27,9 +27,10 @@ The Android 16 DTB UFS node has no id/phys/iommus/dma-coherent properties. The M
 2. DMA allocator: page-backed AllocateMaxAddress allocation below 64 GiB. DeviceAddressValid remains FALSE until a platform Map callback succeeds.
 3. DMA mapping contract: explicit Map/Unmap callbacks; no MT6895 implementation is supplied.
 4. Cache maintenance: direction-aware AArch64 cache operations.
-5. UFS DXE: MMIO range checks, bounded UIC/UTRL helper code; entry point remains inert and returns EFI_UNSUPPORTED.
-6. Diagnostics: UFSHCI probe, AO clock readback, PDN readback (blocked unless UFS0 ON is explicitly guaranteed), topology audit and UIC transport (disabled by PCD).
-7. MtkUfsSipLib models the MTK UFS SMC64 argument layout and MTCMOS/refclk/device-reset/crypto/M-PHY commands. All actual calls are blocked by PcdMtkUfsAllowSipCalls=FALSE. The DXE entry point only builds/checks an argument block; it does not execute SMC.
+5. UFS descriptor parser: device, unit and geometry descriptors; parses LU2 block size/count with big-endian and overflow checks. It is not yet connected to a Query UPIU transport and has not read real hardware descriptors.
+6. UFS DXE: MMIO range checks, bounded UIC/UTRL helper code; entry point remains inert and returns EFI_UNSUPPORTED.
+7. Diagnostics: UFSHCI probe, AO clock readback, PDN readback (blocked unless UFS0 ON is explicitly guaranteed), topology audit and UIC transport (disabled by PCD).
+8. MtkUfsSipLib models the MTK UFS SMC64 argument layout and MTCMOS/refclk/device-reset/crypto/M-PHY commands. All actual calls are blocked by PcdMtkUfsAllowSipCalls=FALSE.
 
 ## Windows Storport miniport audit
 
@@ -56,8 +57,8 @@ The earlier experimental identity mapper was removed. It merely cast a CPU/EFI a
 ## Validation
 
 - Local host tests, AArch64 object compilation and UTRL DMA-address static audit pass.
-- GitHub Actions source-check workflow passed for commit `6841a75f4734abedb77c60e4116576223a59a67e` (including SMC host tests and AArch64 compile). Latest commit `9f5c77b85d75648e177cdf3e76493f7b474afc2b` adds only the Windows miniport audit and an uncompiled ACPI template.
-- The new SMC ABI helper has host tests and AArch64 compile coverage; it has not been run on the phone.
+- GitHub Actions source-check workflow passed for commit 6841a75f4734abedb77c60e4116576223a59a67e (including SMC host tests and AArch64 compile).
+- The descriptor parser has synthetic host tests and an AArch64 object compile; no real UFS descriptors have been read.
 - A full EDK2 platform build, WDK driver build, live UFS enumeration and physical-device boot test have NOT been performed.
 - The ACPI ASL template is reference-only and has not been compiled or integrated.
 
@@ -67,7 +68,8 @@ The earlier experimental identity mapper was removed. It merely cast a CPU/EFI a
 2. Prove UFS0 RTFF MTCMOS, clock mux/gates, reset and PMIC regulator sequencing.
 3. Prove runtime SMMU/bus DMA translation, stream/security configuration and cache coherency; implement a real Map/Unmap backend only from that evidence.
 4. Integrate the UFS driver with real EDK2 platform/ACPI resource tables and verify interrupt routing.
-5. Run only the PCD-gated read-only probes on hardware, then implement read-only UFS descriptor enumeration and Block I/O.
-6. Adapt/test the MT6895 Storport miniport against actual Tank 3 Pro ACPI resources and live UFS LUN geometry.
+5. Implement Query UPIU transport and use the descriptor parser to read actual device/LU descriptors.
+6. Add UEFI Block I/O/GPT support so firmware can load Windows Boot Manager from the internal UFS.
+7. Adapt/test the MT6895 Storport miniport against actual Tank 3 Pro ACPI resources and live UFS LUN geometry.
 
 No TANK_3 UEFI image or Windows storage driver has been built or hardware-tested yet.

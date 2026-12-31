@@ -18,4 +18,7 @@ assert "PcdMtkUfsHcBase|0x0" in dec and "PcdMtkUfsHcSize|0x0" in dec
 assert "PcdMtkUfsAllowSipCalls|FALSE" in dec
 sipinf=(root/"woa/device/TANK_3/edk2/Tank3ProPkg/Library/MtkUfsSipLib/MtkUfsSipLib.inf").read_text()
 assert "gTank3ProPkgTokenSpaceGuid.PcdMtkUfsAllowSipCalls" in sipinf
-print("PASS: UTRL requires validated device address; DXE stays inert; SMC remains PCD-disabled and declared")
+desc=(root/"woa/device/TANK_3/edk2/Tank3ProPkg/Drivers/MtkUfsDxe/MtkUfsDesc.c").read_text()
+assert "UFS_UNIT_DESC_BLOCK_COUNT" in desc and "MtkUfsReadBe64" in desc
+assert "BlockSizeExponent" in desc and "MAX_UINT64/BlockSizeBytes" in desc
+print("PASS: UTRL DMA address, inert DXE/SMC gate and UFS descriptor parser audits")
