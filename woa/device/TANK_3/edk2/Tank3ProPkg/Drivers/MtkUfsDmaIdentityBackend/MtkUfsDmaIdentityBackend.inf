@@ -8,6 +8,8 @@
 [Sources]
   MtkUfsDmaIdentityBackend.c
   MtkUfsDmaIdentityBackend.h
+  ../MtkUfsDxe/Include/MtkUfsDma.h
+  ../MtkUfsDxe/Include/MtkUfsUpiu.h
 
 [Packages]
   MdePkg/MdePkg.dec

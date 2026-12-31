@@ -16,58 +16,49 @@
 #include <Library/BaseLib.h>
 #include <Library/MemoryAllocationLib.h>
 #include <Library/PcdLib.h>
-
 #include "MtkUfsDmaIdentityBackend.h"
 
-#define TANK3_UFS_IDENTITY_TOKEN_SIGNATURE  SIGNATURE_32 ('T', '3', 'D', 'M')
+#define TANK3_UFS_IDENTITY_TOKEN_SIGNATURE SIGNATURE_32 ('T', '3', 'D', 'M')
 
 typedef struct {
-  UINT32                Signature;
-  EFI_PHYSICAL_ADDRESS  DeviceAddress;
-  UINTN                 Length;
+  UINT32 Signature;
+  EFI_PHYSICAL_ADDRESS DeviceAddress;
+  UINTN Length;
 } TANK3_UFS_IDENTITY_TOKEN;
 
-STATIC
-EFI_STATUS
-EFIAPI
+STATIC EFI_STATUS EFIAPI
 Tank3UfsIdentityMap (
-  IN     VOID                  *Context,
-  IN     VOID                  *HostAddress,
-  IN     UINTN                 Length,
-  IN     BOOLEAN               DeviceWrites,
-  OUT    EFI_PHYSICAL_ADDRESS *DeviceAddress,
-  OUT    VOID                  **MappingToken
+  IN VOID *Context,
+  IN VOID *HostAddress,
+  IN UINTN Length,
+  IN BOOLEAN DeviceWrites,
+  OUT EFI_PHYSICAL_ADDRESS *DeviceAddress,
+  OUT VOID **MappingToken
   )
 {
-  EFI_PHYSICAL_ADDRESS      PhysicalAddress;
-  TANK3_UFS_IDENTITY_TOKEN  *Token;
-
+  EFI_PHYSICAL_ADDRESS PhysicalAddress;
+  TANK3_UFS_IDENTITY_TOKEN *Token;
   (VOID)Context;
   (VOID)DeviceWrites;
 
   if ((HostAddress == NULL) || (Length == 0) ||
-      (DeviceAddress == NULL) || (MappingToken == NULL))
-  {
+      (DeviceAddress == NULL) || (MappingToken == NULL)) {
     return EFI_INVALID_PARAMETER;
   }
 
   *DeviceAddress = 0;
-  *MappingToken  = NULL;
-
-  // Fail closed until identity DMA has been proven on the running platform.
+  *MappingToken = NULL;
   if (!PcdGetBool (PcdMtkUfsIdentityDmaVerified)) {
     return EFI_UNSUPPORTED;
   }
 
-  // The Tank3Pro DMA allocator returns a page-aligned identity-mapped pointer.
   PhysicalAddress = (EFI_PHYSICAL_ADDRESS)(UINTN)HostAddress;
   if ((PhysicalAddress == 0) ||
-      ((PhysicalAddress & (TANK3_UFS_DMA_PAGE_SIZE - 1ULL)) != 0) ||
-      ((Length & (TANK3_UFS_DMA_PAGE_SIZE - 1ULL)) != 0) ||
-      (PhysicalAddress >= TANK3_UFS_DMA_APERTURE_SIZE) ||
+      ((PhysicalAddress & (UFS_DMA_PAGE_SIZE - 1ULL)) != 0) ||
+      ((Length & (UFS_DMA_PAGE_SIZE - 1ULL)) != 0) ||
+      (PhysicalAddress >= UFS_DMA_APERTURE_SIZE) ||
       ((EFI_PHYSICAL_ADDRESS)Length >
-       (TANK3_UFS_DMA_APERTURE_SIZE - PhysicalAddress)))
-  {
+       (UFS_DMA_APERTURE_SIZE - PhysicalAddress))) {
     return EFI_INVALID_PARAMETER;
   }
 
@@ -76,36 +67,30 @@ Tank3UfsIdentityMap (
     return EFI_OUT_OF_RESOURCES;
   }
 
-  Token->Signature     = TANK3_UFS_IDENTITY_TOKEN_SIGNATURE;
+  Token->Signature = TANK3_UFS_IDENTITY_TOKEN_SIGNATURE;
   Token->DeviceAddress = PhysicalAddress;
-  Token->Length        = Length;
-
+  Token->Length = Length;
   MemoryFence ();
   *DeviceAddress = PhysicalAddress;
-  *MappingToken  = Token;
+  *MappingToken = Token;
   return EFI_SUCCESS;
 }
 
-STATIC
-EFI_STATUS
-EFIAPI
+STATIC EFI_STATUS EFIAPI
 Tank3UfsIdentityUnmap (
   IN VOID *Context,
   IN VOID *MappingToken
   )
 {
-  TANK3_UFS_IDENTITY_TOKEN  *Token;
-
+  TANK3_UFS_IDENTITY_TOKEN *Token;
   (VOID)Context;
-
   if (MappingToken == NULL) {
     return EFI_INVALID_PARAMETER;
   }
 
   Token = (TANK3_UFS_IDENTITY_TOKEN *)MappingToken;
   if ((Token->Signature != TANK3_UFS_IDENTITY_TOKEN_SIGNATURE) ||
-      (Token->DeviceAddress == 0) || (Token->Length == 0))
-  {
+      (Token->DeviceAddress == 0) || (Token->Length == 0)) {
     return EFI_DEVICE_ERROR;
   }
 
@@ -115,10 +100,9 @@ Tank3UfsIdentityUnmap (
   return EFI_SUCCESS;
 }
 
-EFI_STATUS
-EFIAPI
-Tank3UfsDmaGetIdentityMappingOps (
-  OUT TANK3_UFS_DMA_MAPPING_OPS *Ops
+EFI_STATUS EFIAPI
+UfsDmaGetIdentityMappingOps (
+  OUT UFS_DMA_MAPPING_OPS *Ops
   )
 {
   if (Ops == NULL) {
@@ -126,14 +110,13 @@ Tank3UfsDmaGetIdentityMappingOps (
   }
 
   Ops->Context = NULL;
-  Ops->Map     = NULL;
-  Ops->Unmap   = NULL;
-
+  Ops->Map = NULL;
+  Ops->Unmap = NULL;
   if (!PcdGetBool (PcdMtkUfsIdentityDmaVerified)) {
     return EFI_UNSUPPORTED;
   }
 
-  Ops->Map   = Tank3UfsIdentityMap;
+  Ops->Map = Tank3UfsIdentityMap;
   Ops->Unmap = Tank3UfsIdentityUnmap;
   return EFI_SUCCESS;
 }
