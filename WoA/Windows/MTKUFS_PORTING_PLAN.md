@@ -31,7 +31,9 @@ The upstream source is a useful Storport/UFSHCI protocol reference, but it is no
 - Power domain: `MT6895_POWER_DOMAIN_UFS0_SHUTDOWN` (binding ID 2).
 - Reset names: `unipro_rst`, `crypto_rst`, `hci_rst`; provider bit descriptions are recorded in `WoA/EDK2/TANK3_MT6895_UFS_DTS_AUDIT.md`.
 - Supplies listed: `vcc`, `vccq`, `vccq2`.
-- No DTB `iommus`, `dma-coherent`, `phys`, or explicit `id` property was found in the prior audit. This does not prove that the Windows DMA path is identity-mapped.
+- Exact Android 16 binary DTB has no UFS-node `iommus`, `dma-coherent`, `phys`, or explicit `id` property. This does not prove identity DMA; SMMU and secure-world mappings remain unresolved.
+- Exact Android 16 binary DTB has `mediatek,ufs-rtff-mtcmos` and `mediatek,ufs-disable-mcq`, but no standard `power-domains` property. RTFF MTCMOS is handled through a secure-firmware interface in the vendor stack; do not substitute direct SCPSYS writes.
+- MCQ is disabled by the Android 16 DTB. The Windows miniport must stay on legacy UTP transfer lists.
 
 ## Porting sequence
 
@@ -111,3 +113,6 @@ The UFS node confirms the controller resource and adds board-specific interrupt,
 - `WoA/EDK2/MT6895_UFS_UPSTREAM_PIN_AND_TANK3_PORT_AUDIT.md`
 
 The Android 16 binary DTB still needs a direct property-level comparison against this pinned source. The DTB evidence does not yet prove retained clock/power state at ExitBootServices or DMA/SMMU safety. Hardware access remains disabled.
+
+
+The exact Android 16 `vendor_boot.img` DTB has now been extracted from the Library and parsed. Full evidence and SHA-256 are in `WoA/EDK2/TANK3_ANDROID16_UFS_BINARY_DTB_AUDIT.md`. This supersedes any assumption that the pinned LineageOS DTS power-domain property is present in the Android 16 binary.
