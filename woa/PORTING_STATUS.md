@@ -1,32 +1,39 @@
-# Tank 3 Pro — Windows on ARM64 port
+# Tank 3 Pro — Windows 11 ARM64 port status
 
-Target: **Unihertz Tank 3 Pro / TANK_3 / MediaTek MT6895 (Dimensity 8200)**.
-Target OS: **Windows 11 ARM64**, booting from internal UFS. Android 16 stock firmware is the hardware-description and boot-chain reference.
+Target: Unihertz Tank 3 Pro / TANK_3 / MT6895 (Dimensity 8200), Windows 11 ARM64 from internal UFS, using Android 16 stock firmware as the hardware-description source.
 
-## Upstream sources pinned as Git submodules
+## Repository integration
 
-- `vendor/Mu-MediaTek` — MediaTek Project Mu / EDK2 UEFI ports. Initial pin: `1e5dde07dc7a011dc3f4e35e9819f187b165c3d1`.
-- `vendor/MediaTek-WOA-Drivers` — Windows ARM64 drivers. Initial pin: `63eda3ae12957cd1ef4f3242bb6bd9ee18ff3682`.
+- Branch: tank3pro-woa-port
+- vendor/Mu-MediaTek: MediaTek Project Mu / EDK2, pinned to 1e5dde07dc7a011dc3f4e35e9819f187b165c3d1.
+- vendor/MediaTek-WOA-Drivers: Windows ARM64 drivers, pinned to 63eda3ae12957cd1ef4f3242bb6bd9ee18ff3682.
+- Submodules preserve upstream history and licenses. TANK_3 board-specific code stays here.
 
-The submodules preserve upstream history and licenses. Device-specific code for TANK_3 belongs in this repository; do not modify upstream Xiaomi device packages as a shortcut.
+## Verified static hardware data
 
-## Porting strategy
+- UFSHCI /soc/ufshci@112b0000, compatible mediatek,mt8183-ufshci, MMIO 0x112B0000 + 0x2300.
+- GICv3 tuple <0 0x89 0x4 0> resolves to SPI INTID 137 / GSIV 169; ACPI routing and live interrupt delivery are untested.
+- Ten clock references, three reset references and three supply references are extracted from the Tank 3 Pro DTB.
+- /soc/dma-ranges describes identity translation over 64 GiB; UFS has no explicit iommus binding and no dma-coherent property. Runtime SMMU/bus translation and cache behavior remain unproven.
+- Android 16 scatter maps LU0 to preloader, LU1 to preloader_backup, and LU2 to 73 user/Android partition entries. Live descriptors and capacity still need verification.
 
-1. Reuse the shared MT6895 SoC package and audit the UFS DXE + pass-through stack.
-2. Use yuechu (MT6895 / Dimensity 8200) as the closest working reference, and pearl as a second board comparison.
-3. Create a separate TANK_3 platform package only after the Tank 3 Pro DRAM map, GIC topology, clocks/resets, UFS PHY/UniPro state and ACPI resources are verified from its own Android 16 firmware.
-4. Adapt the Windows UFS miniport only after matching the Tank 3 Pro UFS controller, interrupt, DMA/IOMMU and LUN layout.
-5. Build and validate in stages; do not flash an experimental UEFI image until serial/log recovery and a tested stock restore path exist.
+## Source baseline
 
-## Known board facts and cautions
+Latest user-provided baseline: Tank3ProWoA_source_v1.13.zip, SHA-256 c4a934cdaabce1c9fa3b7eb2c6b25f9b380b23c00f7c2636de352b03645c40e1. Its static audit suite, host tests and AArch64 object compilation passed in this session. This is not a complete EDK2 build or a phone test.
 
-- SoC: MT6895 / Dimensity 8200.
-- UFSHCI base recorded from Tank 3 Pro Android 16 DTB analysis: `0x112B0000`.
-- UFSHCI register window recorded from the same analysis: `0x2300`.
-- These values still need to be cross-checked against the exact stock DTB and reserved-memory/IOMMU data before use in a platform build.
-- Do **not** copy yuechu/pearl memory maps, GIC bases, CPU MPIDRs, GSIVs, PMIC sequences, panel or touch configuration. Those are board-specific.
-- The upstream MT6895 Windows miniport currently identifies `ACPI\\MTKU0001` and documents GSIV 169 for its reference board. GSIV 169 is **not confirmed for TANK_3**.
+## Current development increment
 
-## Current stage
+A guarded identity-DMA backend is under woa/device/TANK_3/edk2/Tank3ProPkg/Drivers/MtkUfsDmaIdentityBackend. It refuses mapping unless PcdMtkUfsIdentityDmaVerified=TRUE, checks page alignment and the full 64-GiB aperture, and tracks map/unmap tokens. The PCD default is FALSE. Host tests passed for disabled mode, range bounds, alignment and unmap token lifecycle.
 
-Repository integration and upstream source audit. No TANK_3 UEFI image or Windows driver has been built or hardware-tested yet.
+The backend is not yet integrated into the UFS controller entry point and is not enabled for hardware. It is not an SMMU driver.
+
+## Remaining blockers
+
+1. Recover matching Android 16 vendor-kernel source for UFS, PHY, clocks, resets and SCPSYS.
+2. Prove UFS0 MTCMOS/RTFF and PMIC regulator sequence.
+3. Prove runtime SMMU/bus DMA translation and cache coherency before enabling identity mapping.
+4. Integrate the backend with the v1.13 DMA mapping contract and UFS descriptor path; keep UTRL doorbell disabled until then.
+5. Build the complete EDK2 platform, validate ACPI/MADT and run read-only UFS enumeration.
+6. Port/test the MT6895 Storport miniport against actual Tank 3 Pro resources and live LUN layout.
+
+No TANK_3 UEFI image or Windows storage driver has been built or hardware-tested yet.

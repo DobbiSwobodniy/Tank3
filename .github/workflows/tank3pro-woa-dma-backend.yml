@@ -1,0 +1,20 @@
+name: Tank 3 Pro WoA DMA backend host test
+on:
+  push:
+    branches: [tank3pro-woa-port]
+    paths:
+      - 'woa/device/TANK_3/edk2/Tank3ProPkg/Drivers/MtkUfsDmaIdentityBackend/**'
+      - 'woa/device/TANK_3/tests/**'
+      - '.github/workflows/tank3pro-woa-dma-backend.yml'
+  pull_request:
+    branches: [tank3pro-woa-port]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run guarded DMA backend tests
+        run: bash woa/device/TANK_3/tests/run_identity_dma_backend.sh

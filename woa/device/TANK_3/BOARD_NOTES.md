@@ -1,35 +1,41 @@
 # TANK_3 board bring-up notes
 
-## Target
-- Device: Unihertz Tank 3 Pro
-- Board/codename: TANK_3
-- SoC: MediaTek MT6895 (Dimensity 8200)
-- OS target: Windows 11 ARM64
-- Source firmware: Android 16 stock
+Target: Unihertz Tank 3 Pro / TANK_3 / MT6895 / Android 16 / Windows 11 ARM64.
 
-## Hardware data requiring primary-source confirmation
+## UFSHCI — exact Tank 3 Pro DTB
 
-| Item | Current value | Evidence / status |
-|---|---:|---|
-| UFSHCI MMIO base | 0x112B0000 | Previously extracted from Tank 3 Pro Android 16 DTB; re-verify against exact DTB node |
-| UFSHCI MMIO size | 0x2300 | Previously extracted from Tank 3 Pro Android 16 DTB; re-verify |
-| UFS IRQ / GSIV | Unknown | Do not assume the reference MT6895 value 169 |
-| DRAM banks and reserved ranges | Unknown | Must derive from Tank 3 Pro DTB and stock bootloader/kernel map |
-| GICD/GICR base and redistributor stride | Unknown | Must derive from Tank 3 Pro firmware |
-| UFS PHY / clocks / resets / regulators | Unknown | Determine whether LK leaves UFS fully initialized and which handoff is safe |
-| SMMU/IOMMU stream IDs and DMA aperture | Unknown | Required before choosing identity DMA or an IOMMU mapping |
-| UFS LUN geometry and GPT | Unknown | Read from the actual Tank 3 Pro device; never copy yuechu/pearl layout |
+- Node: /soc/ufshci@112b0000
+- Compatible: mediatek,mt8183-ufshci
+- MMIO: base 0x112B0000, size 0x2300
+- GICv3 interrupt tuple: <0 0x89 0x4 0>; SPI INTID 137, translated GSIV 169. ACPI MADT routing and live delivery still require testing.
+- AO syscon: 0x112B8000; PDN syscon: 0x112BC000; TOPCKGEN: 0x10000000.
 
-## UFS bring-up gates
+Ten clocks: phy_tx_sym, phy_rx_sym0, phy_rx_sym1, unipro_sys, unipro_sap, phy_sap, ufs_ck, ufs_fde_ck, ufs_fde, ufs.
 
-1. Confirm the UFSHCI node's `reg`, `interrupts`, `clocks`, `resets`, `phys`, `power-domains`, `iommus`, and status properties.
-2. Trace the stock LK/kernel handoff and determine which PHY/link/power-mode state survives into UEFI.
-3. Audit the reference `MtkUfsDxe` DMA assumptions and descriptor-address width against Tank 3 Pro's SMMU configuration.
-4. Expose a diagnostic-only UFS path first; verify controller readiness and link startup without writing storage.
-5. Enumerate device descriptors and LUNs read-only; compare capacity and sector size with Android.
-6. Only then enable Block I/O and add the Windows Storport miniport ACPI resource description.
+Three resets: unipro_rst, crypto_rst, hci_rst.
 
-## Safety
-- No write-protection ranges, LUN selection, GPT offsets or partition assumptions are approved for TANK_3 yet.
-- Do not use the reference driver's LUN/GPT write-guard policy until the physical Tank 3 Pro layout is measured.
-- Keep stock LK/boot/vendor_boot/vbmeta/dtbo and a proven BROM recovery path.
+Three supplies: vemc, mt6363_vufs12, mt6363_vufs18. DTB constraints do not establish runtime voltage values or enable order.
+
+Clock topology audit: six AO gates, two PDN gates, TOPCKGEN mux IDs 49/50. PDN access is unsafe unless UFS0 power-domain state is known ON. UFS0 MTCMOS/RTFF sequencing, regulator control, reset order and PHY tuning are not implemented.
+
+## DMA / IOMMU
+
+- UFS node has no explicit iommus or iommu-map property.
+- Inherited /soc/dma-ranges describes identity translation over [0, 64 GiB).
+- UFS node has no dma-coherent property; treat DMA as non-coherent and require direction-specific cache maintenance.
+- These are DT facts, not runtime proof that SMMU/security firmware leaves the controller in identity-DMA mode.
+- UTRL/UTMRL submission and doorbell remain disabled until controller-visible DMA addresses and cache coherency are proven.
+
+## UFS logical units
+
+Android 16 scatter maps LU0 to preloader, LU1 to preloader_backup, and LU2 to the user/Android partition set (73 entries in the extracted mapping). This is a static scatter-derived map. Verify live UFS descriptors, LUN capacity, block size and GPT on-device before exposing storage to Windows.
+
+## Bring-up gates
+
+1. Recover matching vendor-kernel UFS, clock, reset, PHY and SCPSYS source; DTB phandles alone are insufficient to derive sequencing.
+2. Prove UFS0 MTCMOS/RTFF ownership and PMIC regulator order before PDN/PHY writes.
+3. Verify GIC-to-ACPI routing and runtime controller state.
+4. Prove DMA translation/security state and non-coherent cache contract before enabling DMA.
+5. Enumerate UFS read-only and compare all LUNs/capacities with Android before Block I/O.
+
+Safety: keep UFSHCI PCDs zero until power/clock/reset/handoff is verified. Do not copy Xiaomi memory maps, CPU MPIDRs, panel, touch, PMIC sequences or partition policy. Do not flash an experimental UEFI image.

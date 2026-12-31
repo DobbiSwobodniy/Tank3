@@ -1,0 +1,19 @@
+[Defines]
+  INF_VERSION                    = 0x0001001B
+  BASE_NAME                      = MtkUfsDmaIdentityBackend
+  FILE_GUID                      = 9A5E2D13-8C70-4C5A-9B33-2B1D0F689501
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 0.1
+
+[Sources]
+  MtkUfsDmaIdentityBackend.c
+  MtkUfsDmaIdentityBackend.h
+
+[Packages]
+  MdePkg/MdePkg.dec
+  Tank3ProPkg/Tank3ProPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  MemoryAllocationLib
+  PcdLib

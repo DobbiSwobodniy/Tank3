@@ -1,0 +1,12 @@
+[Defines]
+  DEC_SPECIFICATION              = 0x0001001B
+  PACKAGE_NAME                   = Tank3ProPkg
+  PACKAGE_GUID                   = 4D6E4A1A-7B7D-4F67-9D52-4B6D7C3A6895
+  PACKAGE_VERSION                = 0.1
+
+[Guids]
+  gTank3ProPkgTokenSpaceGuid = { 0x7d1e5c95, 0x6895, 0x4a16, { 0x9a, 0x21, 0x54, 0x33, 0x50, 0x52, 0x4f, 0x31 } }
+
+[PcdsFixedAtBuild]
+  # Must remain FALSE until runtime SMMU/bus-address identity is proven.
+  gTank3ProPkgTokenSpaceGuid.PcdMtkUfsIdentityDmaVerified|FALSE|BOOLEAN|0x00000008
