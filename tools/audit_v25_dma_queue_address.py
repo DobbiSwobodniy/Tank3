@@ -16,4 +16,6 @@ assert scsi and "return EFI_UNSUPPORTED" in scsi.group(1)
 dec=(root/"woa/device/TANK_3/edk2/Tank3ProPkg/Tank3ProPkg.dec").read_text()
 assert "PcdMtkUfsHcBase|0x0" in dec and "PcdMtkUfsHcSize|0x0" in dec
 assert "PcdMtkUfsAllowSipCalls|FALSE" in dec
-print("PASS: UTRL requires validated device address; DXE stays inert; SMC remains PCD-disabled")
+sipinf=(root/"woa/device/TANK_3/edk2/Tank3ProPkg/Library/MtkUfsSipLib/MtkUfsSipLib.inf").read_text()
+assert "gTank3ProPkgTokenSpaceGuid.PcdMtkUfsAllowSipCalls" in sipinf
+print("PASS: UTRL requires validated device address; DXE stays inert; SMC remains PCD-disabled and declared")

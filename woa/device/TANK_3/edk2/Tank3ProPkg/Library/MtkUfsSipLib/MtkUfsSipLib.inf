@@ -15,3 +15,5 @@
   ArmSmcLib
   BaseMemoryLib
   PcdLib
+[Pcd]
+  gTank3ProPkgTokenSpaceGuid.PcdMtkUfsAllowSipCalls
