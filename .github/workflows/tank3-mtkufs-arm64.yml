@@ -6,6 +6,7 @@ on:
     branches: [Tank3ProWoA]
     paths:
       - 'WoA/Windows/MediaTekWOA/**'
+      - 'WoA/Windows/mtkufs_tank3_platform.h'
       - '.github/workflows/tank3-mtkufs-arm64.yml'
 
 permissions:
