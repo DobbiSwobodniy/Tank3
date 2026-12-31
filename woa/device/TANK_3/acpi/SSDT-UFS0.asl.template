@@ -1,0 +1,33 @@
+/*
+ * Tank 3 Pro UFS ACPI resource template.
+ *
+ * Reference only. Not included in the platform build and not compiled with
+ * iasl. Publish this device only after UEFI has initialized UFS0 and left
+ * HCE=1 / HCS.DevicePresent=1 for the Storport miniport.
+ *
+ * DTB source: /soc/ufshci@112b0000
+ * MMIO: 0x112B0000 + 0x2300
+ * GIC SPI INTID 137 -> ACPI GSIV 169, level-high.
+ * INF hardware ID: ACPI\MTKU0001
+ */
+DefinitionBlock ("", "SSDT", 2, "T3PWOA", "UFS0ACPI", 0x00000001)
+{
+    Scope (\_SB)
+    {
+        Device (UFS0)
+        {
+            Name (_HID, "MTKU0001")
+            Name (_UID, Zero)
+            Name (_STA, 0x0F)
+
+            Name (_CRS, ResourceTemplate ()
+            {
+                Memory32Fixed (ReadWrite, 0x112B0000, 0x00002300)
+                Interrupt (ResourceConsumer, Level, ActiveHigh, Exclusive, , , )
+                {
+                    169
+                }
+            })
+        }
+    }
+}

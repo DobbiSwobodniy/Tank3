@@ -10,7 +10,9 @@ Upstream references pinned as Git submodules:
 - `vendor/OBLUE-MT6895-Common` — OBLUE MT6895 common device-tree/build reference.
 - `vendor/OBLUE-TANK3-Device` — OBLUE Tank 3 product configuration reference.
 
-The stock Android 16 vendor_boot module and DTB audit is in `woa/device/TANK_3/docs/UFS_ANDROID16_KERNEL_DRIVER_AUDIT_RU.md`. `MtkUfsSipLib` models the MTK SMC ABI, but `PcdMtkUfsAllowSipCalls=FALSE`; the DXE entry point only validates argument packing and never issues SMC.
+The stock Android 16 vendor_boot module and DTB audit is in `woa/device/TANK_3/docs/UFS_ANDROID16_KERNEL_DRIVER_AUDIT_RU.md`. The pinned Windows Storport reference is audited in `woa/device/TANK_3/windows/MTKUFS_MINIPORT_AUDIT_RU.md`; a non-production ACPI resource template is in `woa/device/TANK_3/acpi/SSDT-UFS0.asl.template`.
+
+`MtkUfsSipLib` models the MTK SMC ABI, but `PcdMtkUfsAllowSipCalls=FALSE`; the DXE entry point only validates argument packing and never issues SMC.
 
 Current implementation is still bring-up scaffolding, not a bootable Windows package:
 - UFS host-controller MMIO PCDs default to zero.
@@ -19,5 +21,6 @@ Current implementation is still bring-up scaffolding, not a bootable Windows pac
 - UFS DXE entry point does not claim or initialize the controller.
 - SCSI submission returns `EFI_UNSUPPORTED`.
 - No MT6895 DMA mapping backend exists; do not convert EFI physical addresses into DMA addresses by assumption.
+- The Storport miniport cannot start until UEFI leaves HCE enabled and the UFS link active.
 
 Run `sh tools/run_all_checks.sh` for host tests, AArch64 object compilation and the DMA address-safety audit. This is not a full EDK2 platform build or a hardware test.

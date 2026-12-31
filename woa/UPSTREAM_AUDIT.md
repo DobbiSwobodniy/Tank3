@@ -44,6 +44,14 @@ Commands: bit 1 device reset, bit 2 crypto, bit 3 refclk notification, bit 8 M-P
 
 Linux init reads DT id (defaults to host 0); if mediatek,ufs-rtff-mtcmos is present, it calls MTCMOS off then on. Refclk notification wraps the UFSHCI REFCLK_REQUEST/RELEASE handshake at 0x144. HCE enable resets HCI/crypto/UniPro, waits 100–110 us, deasserts in reverse order, and sets XOUFS_CTRL bit 7 at 0x140. These operations are not enabled in UEFI.
 
+## Windows Storport miniport reference
+
+The pinned `MediaTek-WOA-Drivers/soc/mt6895/mtkufs` miniport matches ACPI HID `MTKU0001`. Its `MtkUfsInitialize()` requires HCE=1 and HCS.DevicePresent=1, so it assumes UEFI already initialized the PHY/power/UniPro link. It does not perform Tank 3 Pro RTFF MTCMOS or PMIC sequencing.
+
+The driver uses the first ACPI access range if present; otherwise it falls back to 0x112B0000/0x3000. Tank 3 Pro DTB describes 0x112B0000/0x2300, so ACPI must supply the exact range and GSIV 169. The driver allocates a fixed 32-entry ring, uses StorPortGetPhysicalAddress for DMA, advertises 32/64-bit DMA, and does not visibly gate 64-bit addresses on CAP.64AS. It also stops rings with a fixed delay rather than polling readiness.
+
+The reference exposes physical LU2 as OS LUN0 and includes a virtual GPT overlay/write guard with a 4096-byte sector assumption. It maps SGL physical addresses using MmMapIoSpace; this must be reviewed against actual Storport DMA/IOMMU semantics. See `woa/device/TANK_3/windows/MTKUFS_MINIPORT_AUDIT_RU.md`. The ACPI ASL template is reference-only and not yet compiled or integrated.
+
 ## Local EDK2 implementation
 
 - MtkUfsDma.c builds UCD/UTRD/PRDT and cache synchronization.
@@ -60,4 +68,5 @@ Linux init reads DT id (defaults to host 0); if mediatek,ufs-rtff-mtcmos is pres
 2. Prove UFS0 RTFF MTCMOS, clock mux/gates, reset and PMIC sequencing.
 3. Prove runtime DMA/SMMU mapping and cache coherency before implementing Map/Unmap.
 4. Build the full EDK2 platform and run only PCD-gated read-only probes.
-5. Implement read-only UFS device descriptor/Query and SCSI path only after the hardware and DMA prerequisites are met.
+5. Adapt the Windows Storport miniport to ACPI resources, DMA semantics, UFS capability registers and live LU descriptors.
+6. Implement read-only UFS device descriptor/Query and SCSI path only after the hardware and DMA prerequisites are met.
