@@ -79,7 +79,8 @@ jobs:
         run: |
           git submodule update --init \
             BaseTools/Source/C/BrotliCompress/brotli \
-            MdePkg/Library/MipiSysTLib/mipisyst
+            MdePkg/Library/MipiSysTLib/mipisyst \
+            MdeModulePkg/Library/BrotliCustomDecompressLib/brotli
 
       - name: Build EDK2 BaseTools
         working-directory: edk2
