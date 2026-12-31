@@ -11,6 +11,7 @@ on:
     paths:
       - 'WoA/Drivers/MtkUfsProbeDxe/**'
       - 'WoA/EDK2/Tank3UfsProbePkg.dsc'
+      - 'WoA/EDK2/Acpi/**'
   workflow_dispatch:
 
 permissions:
