@@ -13,8 +13,8 @@
   MdeModulePkg/MdeModulePkg.dec
 
 [LibraryClasses]
+  !include MdePkg/MdeLibs.dsc.inc
   BaseLib|MdePkg/Library/BaseLib/BaseLib.inf
-  CompilerIntrinsicsLib|MdePkg/Library/CompilerIntrinsicsLib/CompilerIntrinsicsLib.inf
   BaseMemoryLib|MdePkg/Library/BaseMemoryLib/BaseMemoryLib.inf
   DebugLib|MdePkg/Library/UefiDebugLibConOut/UefiDebugLibConOut.inf
   DebugPrintErrorLevelLib|MdePkg/Library/BaseDebugPrintErrorLevelLib/BaseDebugPrintErrorLevelLib.inf
