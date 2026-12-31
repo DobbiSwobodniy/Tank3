@@ -8,6 +8,8 @@
   board-specific power/clock provider has positively established the sequence.
 
   Copyright (c) 2026 Tank3ProWoA contributors.
+  Build note: this probe remains GCD-only; no UFS MMIO/clock/reset/DMA access.
+
   SPDX-License-Identifier: BSD-2-Clause-Patent
 **/
 
