@@ -881,8 +881,7 @@ static BOOLEAN MtkUfsInitialize(PVOID HwDeviceExtension)
     mmio_write32(base, UFSHCI_REG_UTRLRSR, 1);
     mmio_write32(base, UFSHCI_REG_UTMRLRSR, 1);
 
-    /* Build LUN2 Virtual GPT Filter & Hard Write Protection before enabling IRQs */
-    MtkUfsBuildGptFilter(ext);
+    /* Tank 3 Pro port: no virtual GPT rewrite/filter during initial bring-up. */
 
     /* Enable UTP Transfer Request Completion interrupt */
     mmio_write32(base, UFSHCI_REG_IE, UFSHCI_IS_UTRCS);
@@ -1148,6 +1147,27 @@ static BOOLEAN MtkUfsStartIo(PVOID HwDeviceExtension, PSCSI_REQUEST_BLOCK Srb)
         return TRUE;
     }
 
+    /* Tank 3 Pro: permit only non-mutating SCSI commands. */
+    {
+        const UCHAR op = Srb->Cdb[0];
+        const BOOLEAN allowed =
+            (op == 0x00u) || /* TEST UNIT READY */
+            (op == 0x03u) || /* REQUEST SENSE */
+            (op == 0x12u) || /* INQUIRY */
+            (op == 0x25u) || /* READ CAPACITY(10) */
+            (op == 0xA0u) || /* REPORT LUNS */
+            (op == 0x28u) || /* READ(10) */
+            (op == 0x88u) || /* READ(16) */
+            (op == 0x9Eu && (Srb->Cdb[1] & 0x1Fu) == 0x10u); /* READ CAPACITY(16) */
+        if (!allowed) {
+            MtkUfsReleaseMappedVa(Srb);
+            Srb->SrbStatus = SRB_STATUS_INVALID_REQUEST;
+            Srb->DataTransferLength = 0;
+            StorPortNotification(RequestComplete, ext, Srb);
+            StorPortNotification(NextRequest, ext);
+            return TRUE;
+        }
+    }
     if (Srb->PathId != 0 || Srb->TargetId != 0 || Srb->Lun != 0) {
         MtkUfsReleaseMappedVa(Srb);
         Srb->SrbStatus = SRB_STATUS_SELECTION_TIMEOUT;
@@ -1397,11 +1417,11 @@ static BOOLEAN MtkUfsInterrupt(PVOID HwDeviceExtension)
 
 static BOOLEAN MtkUfsResetBus(PVOID HwDeviceExtension, ULONG PathId)
 {
-#if !TANK3_ENABLE_CONTROLLER_HANDOFF
     (void)HwDeviceExtension;
     (void)PathId;
-    return TRUE;
-#else
+    /* Reset sequencing is not implemented for Tank 3 Pro yet. */
+    return FALSE;
+#if 0
     MTKUFS_DEV_EXT *ext = (MTKUFS_DEV_EXT *)HwDeviceExtension;
     if (ext->ActiveSrb != NULL) {
         mmio_write32(ext->MmioBase, UFSHCI_REG_UTRLCLR, 0u); /* Clear slot 0 (0 = clear in UFSHCI) */
