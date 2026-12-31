@@ -59,8 +59,9 @@ jobs:
         working-directory: edk2
         shell: bash
         run: |
-          set -euo pipefail
+          set -eo pipefail
           source edksetup.sh
+          set -u
           export GCC5_AARCH64_PREFIX=aarch64-linux-gnu-
           build -a AARCH64 -t GCC5 -b DEBUG -p WoA/EDK2/Tank3UfsProbePkg.dsc
 
