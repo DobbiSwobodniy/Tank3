@@ -1,50 +1,53 @@
-# MT6895 UFSHCI probe — stage 0
+# MT6895 UFS bring-up — Tank 3 Pro
 
-Target: Unihertz Tank 3 Pro / TANK_3 / MediaTek MT6895 (Dimensity 8200).
+Target: Unihertz Tank 3 Pro / TANK_3 / MediaTek MT6895 (Dimensity 8200), Android 16 DTB.
 
-## Known device facts carried into this stage
+## Current verified platform facts
 
-- UFSHCI candidate base: `0x112B0000`
-- MMIO window from Android 16 DTB analysis: `0x2300`
-- UFS DT compatible reported by the device tree: `mediatek,mt8183-ufshci`
-- Candidate interrupt: GSIV 169 (GIC SPI 137 + 32)
-- UFS rails previously identified: `vufs18` and `vufs12`
-- MTK AO / PDN control windows investigated: `0x112B8000` and `0x112BC000`; exact register bit definitions are not yet proven for MT6895.
+- Candidate UFSHCI MMIO: `0x112B0000`, length `0x2300` (from the saved Android 16 DTB analysis).
+- Candidate interrupt: GSIV 169 (needs final cross-check against the selected DTB node before wiring an interrupt handler).
+- UFS0 power-domain / AO / PDN sequencing is required; do not treat the HCI base address alone as sufficient to access the controller.
+- MT6895 AO/PDN clock gate register offsets and gate bit positions are documented in the Linux patch linked below.
+- AO clock gate register offsets: SET `0x4`, CLEAR `0x8`, STATUS `0x4`.
+- AO gate bits: UniPro TX symbol 0, RX symbol0 1, RX symbol1 2, UniPro SYS 3, UniPro SAP 4, PHY SAP 8.
+- PDN gate bits: UFSHCI 0, UFSHCI AES 1.
+- PDN block belongs to UFS0 power domain. Its registers read as zero and writes are lost when that domain is off; register access must be protected by a real power-domain/runtime-PM equivalent.
+- UFS reset set-register offset: `0x44`. Reset index-to-bit mapping is not yet incorporated; no reset writes are implemented.
 
-## What this module does
+## Critical bus-safety finding
 
-This first DXE module is intentionally read-only. It checks the UEFI GCD memory map to confirm the entire candidate UFSHCI window is registered as MMIO, then reads:
+The MT6895 clock patch explains that the UFSHCI bus can hang on the first MMIO access if `ufs_sel` or the UFSHCI gate is closed. The PDN gate registers themselves are inaccessible unless UFS0 is powered on. Therefore the original generic probe strategy of immediately reading CAP/VER/HCS/HCE was unsafe.
 
-| Register | Offset | Purpose |
-|---|---:|---|
-| CAP | 0x0000 | Standard UFSHCI capabilities |
-| VER | 0x0008 | Standard UFSHCI version |
-| HCS | 0x0030 | Host controller status |
-| HCE | 0x0034 | Host controller enable state |
-| MTK IP version | 0x2240 | MediaTek vendor IP revision |
+The current `MtkUfsProbeDxe` has been changed to:
+1. Validate only the UEFI GCD classification of the candidate HCI range.
+2. Refuse all HCI register reads by default.
+3. Return `EFI_NOT_READY` until a board-specific UFS power/clock provider is implemented.
 
-The MediaTek vendor register offset is cross-checked against the upstream Linux `ufs-mediatek.h` definition. The DT compatible is also documented by the Linux MediaTek UFS binding.
+This is intentional. It prevents a diagnostic DXE module from hanging the phone during early boot.
 
-## Safety boundary
+## Source evidence
 
-- No writes to UFSHCI, AO, PDN, reset, clock, PMIC, or PHY registers.
-- No controller enable or link startup.
-- No DMA and no Block I/O protocol.
-- This is not yet a Windows storage driver and cannot expose the UFS disk.
-- It must be added to the platform DSC/FDF before it will be loaded by EDK2.
-- A successful compile or a successful DXE load is not proof that the controller is operational.
-
-## Next implementation stages
-
-1. Build/load this probe and capture CAP, VER, HCS, HCE and MTK IP version from serial/debug output.
-2. Confirm MT6895 AO/PDN clock and reset register offsets and bit fields from matching device source/DTS before any writes.
-3. Add UFS M-PHY initialization and reference-clock sequencing.
-4. Implement the SoC-specific `EDKII_UFS_HOST_CONTROLLER_PROTOCOL` provider.
-5. Connect EDK2 `UfsPassThruDxe`, `ScsiBusDxe` and `ScsiDiskDxe` only after DMA mapping and link startup are validated.
-
-## References
-
+- MT6895 UFS AO/PDN clock and reset driver patch, 2026-12-07: https://lkml.indiana.edu/hypermail/linux/kernel/2612.0/19312.html
+- Linux MediaTek UFS vendor register definitions: https://github.com/torvalds/linux/blob/master/drivers/ufs/host/ufs-mediatek.h
 - Linux MediaTek UFS host driver: https://github.com/torvalds/linux/blob/master/drivers/ufs/host/ufs-mediatek.c
-- Linux MediaTek UFS register definitions: https://github.com/torvalds/linux/blob/master/drivers/ufs/host/ufs-mediatek.h
-- EDK2 UFS host controller protocol: https://github.com/tianocore/edk2/blob/master/MdeModulePkg/Include/Protocol/UfsHostController.h
-- EDK2 discussion of SoC-specific non-PCI UFS HC drivers: https://edk2.groups.io/g/devel/topic/questions_doubts_about_ufs/80141716
+- EDK2 UFS HC protocol: https://github.com/tianocore/edk2/blob/master/MdeModulePkg/Include/Protocol/UfsHostController.h
+
+## Remaining work
+
+1. Extract the exact physical AO and PDN bases, UFS0 power-domain controller node, clocks and resets from the Tank 3 Pro Android 16 DTB. Do not infer the addresses from another MT6895 board.
+2. Implement an MT6895-specific UFS0 power-domain and clock provider, including parent muxes (`ufs_sel`, `aes_ufsfde_sel`) and safe AO/PDN access sequencing.
+3. Import the reset ID/bit mappings from the matching MT6895 reset binding and confirm polarity/semantics before enabling reset control.
+4. Only then enable UFSHCI register probing and confirm CAP/VER/HCS/HCE/IP version.
+5. Implement M-PHY initialization and UFS link startup.
+6. Implement an SoC-specific `EDKII_UFS_HOST_CONTROLLER_PROTOCOL` provider, including DMA mapping/coherency and cache maintenance.
+7. Connect EDK2 UFS Pass Thru, SCSI bus and Block I/O drivers after link and DMA are proven.
+
+## Explicit non-goals at this stage
+
+- No raw AO/PDN/PMIC writes.
+- No reset toggling.
+- No unverified DMA or SMMU bypass.
+- No disk writes or partition changes.
+- No claim that Windows can yet see the UFS device.
+
+The module is a diagnostic scaffold, not a working UFS storage driver. A successful build alone will not establish hardware support.
