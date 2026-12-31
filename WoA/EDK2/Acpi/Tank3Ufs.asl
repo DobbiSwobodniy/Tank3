@@ -1,7 +1,7 @@
 /*
  * Tank3 UFS ACPI resource template.
  *
- * CI also compiles this ASL into an AML validation artifact.
+ * CI also compiles this ASL into an AML validation artifact; EDK2 build uses a safe setup shell.
  * DEVELOPMENT ONLY: _STA returns 0 so Windows will not enumerate this device.
  * Do not change _STA to 0x0F or integrate this SSDT until the Android 16 DTB,
  * firmware GIC tables, UEFI handoff, power/clock state and DMA contract are
